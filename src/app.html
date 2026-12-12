@@ -318,11 +318,28 @@ textarea.paste{width:100%;min-height:90px;border:1px solid var(--line);backgroun
 .tool span{color:var(--muted);font-size:13px}
 .tool:hover{border-color:var(--accent)}
 nav.tabs svg{display:none;width:22px;height:22px}
+/* Tools hover menu (desktop only; phones use the bottom bar and the Tools page) */
+.navdd{position:relative;display:flex}
+.ddmenu{display:none}
+@media (min-width:701px){
+  nav.tabs{overflow:visible}
+  .navdd .ddmenu{position:absolute;top:100%;left:0;z-index:30;min-width:270px;padding:6px;margin-top:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.28)}
+  .navdd .ddmenu::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+  .navdd:hover .ddmenu,.navdd:focus-within .ddmenu{display:grid;gap:2px}
+  .navdd.shut .ddmenu{display:none}
+  nav.tabs .ddmenu a{display:block;opacity:1;border:0;border-radius:7px;padding:8px 11px;font-family:var(--font-body);text-transform:none;letter-spacing:0;font-size:13px;white-space:nowrap}
+  nav.tabs .ddmenu a b{display:block;font-family:var(--font-display);font-weight:800;font-size:16px;letter-spacing:.04em;text-transform:uppercase}
+  nav.tabs .ddmenu a span{display:block;color:var(--muted);font-size:12px}
+  nav.tabs .ddmenu a:hover,nav.tabs .ddmenu a:focus-visible{background:var(--sunk)}
+  nav.tabs .ddmenu a[aria-current="page"]{border:0;box-shadow:inset 3px 0 0 var(--flag);background:var(--sunk)}
+}
 @media (max-width:700px){
   nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--surface);color:var(--muted);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
   nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:4px 0;border-bottom:0;opacity:1;font-family:var(--font-body);font-size:11px;font-weight:500;letter-spacing:0;text-transform:none}
   nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
   nav.tabs svg{display:block}
+  .navdd{display:contents}
+  .ddmenu{display:none!important}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .wk-big{font-size:46px}
 }
@@ -398,7 +415,16 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
       <a href="#week" data-v="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Week</span></a>
       <a href="#rankings" data-v="rankings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg><span>Players</span></a>
       <a href="#league" data-v="league"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><span>League</span></a>
-      <a href="#tools" data-v="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span>Tools</span></a>
+      <div class="navdd">
+      <a href="#tools" data-v="tools" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span>Tools</span></a>
+        <div class="ddmenu" role="menu" aria-label="Tools">
+          <a href="#startsit" data-v="startsit" role="menuitem"><b>Start / Sit</b><span>Best lineup and player comparisons</span></a>
+          <a href="#waivers" data-v="waivers" role="menuitem"><b>Waiver Wire</b><span>Best pickups from your free agents</span></a>
+          <a href="#trade" data-v="trade" role="menuitem"><b>Trade Analyzer</b><span>Rest-of-season value of any trade</span></a>
+          <a href="#report" data-v="report" role="menuitem"><b>Report Card</b><span>How fumble's advice would have done</span></a>
+          <a href="#draft" data-v="draft" role="menuitem"><b>Draft Room</b><span>Mock drafts and a tiered cheat sheet</span></a>
+        </div>
+      </div>
     </nav>
   </div>
 </header>
@@ -2214,7 +2240,8 @@ function show(v){
   if(v==='playbook' || v==='gameplan') v = 'week';  // old links and bookmarks
   view = VIEWS.includes(v)?v:homeView();
   VIEWS.forEach(x=> $('#v-'+x).hidden = x!==view);
-  document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current', a.dataset.v===TAB_OF[view]?'page':'false'));
+  document.querySelectorAll('nav.tabs > a, nav.tabs > .navdd > a').forEach(a=>a.setAttribute('aria-current', a.dataset.v===TAB_OF[view]?'page':'false'));
+  document.querySelectorAll('nav.tabs .ddmenu a').forEach(a=>a.setAttribute('aria-current', a.dataset.v===view?'page':'false'));
   renderView();
 }
 function renderView(){
@@ -2307,6 +2334,13 @@ document.addEventListener('change', e => { if(e.target.classList && e.target.cla
 $('#wwN').addEventListener('change', e => { wwN = Math.max(0, +e.target.value||0); renderWaivers(); });
 $('#dTeams').addEventListener('change', fillSlots);
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+(() => { const dd = document.querySelector('.navdd'); if(!dd) return;
+  const shut = () => { dd.classList.add('shut'); if(dd.contains(document.activeElement)) document.activeElement.blur(); };
+  dd.querySelector('.ddmenu').addEventListener('click', shut);
+  dd.addEventListener('keydown', e => { if(e.key==='Escape') shut(); });
+  dd.addEventListener('mouseleave', () => dd.classList.remove('shut'));
+  dd.addEventListener('focusin', e => { if(e.target.matches('.navdd > a')) dd.classList.remove('shut'); });
+})();
 
 $('#weekchip').textContent = `Week ${M.week}` + (M.weekDates ? ` · ${M.weekDates}` : '');
 $('#seasonTag').textContent = `NFL ${M.season}`;
