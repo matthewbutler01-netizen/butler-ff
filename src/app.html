@@ -7,7 +7,7 @@
 :root{
   --bg:#EEF2EE; --surface:#FFFFFF; --sunk:#E4EAE5; --ink:#14211A; --muted:#5A6A61; --line:#D3DCD5;
   --accent:#1D5A39; --accent-ink:#FFFFFF; --flag:#E6B60C; --flag-ink:#1E1A06;
-  --good:#1E7A4B; --good-bg:#DCEFE3; --warn:#9A6512; --warn-bg:#F6EBD3; --bad:#B03535; --bad-bg:#F6DEDC; --mid-bg:#E6EAE7;
+  --good:#186A40; --good-bg:#DCEFE3; --warn:#85570D; --warn-bg:#F6EBD3; --bad:#B03535; --bad-bg:#F6DEDC; --mid-bg:#E6EAE7;
   --qb:#7A4C9E; --rb:#2C7A52; --wr:#2D63A6; --te:#B05E28; --k:#646C74; --dst:#86682A;
   --font-display:"Big Shoulders Display","Oswald","Arial Narrow",Impact,sans-serif;
   --font-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -31,6 +31,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--flag);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-60px;z-index:60;background:var(--flag);color:var(--flag-ink);padding:8px 12px;border-radius:6px;font-weight:700;text-decoration:none}
+.skip:focus{top:calc(8px + env(safe-area-inset-top,0px))}
+main:focus{outline:none}
+tr.p:focus-visible td{background:var(--sunk)}
+tr.p:focus-visible{outline-offset:-2px}
 .num{font-family:var(--font-data);font-variant-numeric:tabular-nums}
 
 /* header */
@@ -67,7 +73,7 @@ h3{font-size:16px;font-weight:600;letter-spacing:.06em}
 .toggle button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .search{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:6px 10px;min-width:0;width:220px;max-width:100%}
 
-.frame{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.frame{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto;position:relative}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface)}
 td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
@@ -419,6 +425,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 
+<a class="skip" href="#main" onclick="event.preventDefault();document.getElementById('main').focus()">Skip to content</a>
 <header class="top">
   <div class="wrap">
     <div class="bar">
@@ -451,7 +458,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <!-- GAME PLAN -->
   <section class="view" id="v-week" hidden><div id="pb"></div></section>
 
@@ -573,7 +580,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
         <div class="panel"><h3 id="dStatus">On the clock</h3><div id="dAvail"></div></div>
         <div class="panel"><h3>Your roster</h3><div id="dMine"></div></div>
       </div>
-      <div class="panel" style="margin-top:16px"><h3>Board</h3><div style="overflow-x:auto;margin-top:6px"><div id="dBoard" class="board"></div></div></div>
+      <div class="panel" style="margin-top:16px"><h3>Board</h3><div class="board-scroll" style="overflow-x:auto;margin-top:6px" aria-label="Draft board"><div id="dBoard" class="board"></div></div></div>
     </div>
     <div id="dCheat" hidden>
       <div class="panel"><div class="cheat" id="cheat"></div></div>
@@ -584,9 +591,9 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 <footer class="wrap" id="foot"></footer>
 <datalist id="plist"></datalist><datalist id="plistT"></datalist>
 
-<div class="scrim" id="scrim" hidden><aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dName"></aside></div>
+<div class="scrim" id="scrim" hidden><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dName"></div></div>
 
-<div class="scrim" id="setScrim" hidden><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="setH">
+<div class="scrim" id="setScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="setH">
   <div class="dh"><h2 id="setH" style="flex:1">League settings</h2><button class="x" id="closeSettings" aria-label="Close">✕</button></div>
   <p class="note">Every ranking, value and recommendation recalculates from these. Saved in this browser only.</p>
   <h3 style="margin-top:14px">Scoring</h3>
@@ -606,9 +613,9 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
   <h3 style="margin-top:18px">Roster</h3>
   <div class="fields" style="margin-top:8px" id="slotFields"></div>
   <div style="margin-top:18px;display:flex;gap:8px"><button class="btn" id="saveSettings">Apply</button><button class="btn alt" id="resetSettings">Reset to default</button></div>
-</aside></div>
+</div></div>
 
-<div class="scrim" id="credScrim" hidden><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="credH">
+<div class="scrim" id="credScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="credH">
   <div class="dh"><h2 id="credH" style="flex:1">Data sources and credits</h2><button class="x" id="closeCredits" aria-label="Close">✕</button></div>
   <p class="note">fumble is an independent fan project. It is not affiliated with or endorsed by the NFL, Sleeper or ESPN. It uses no betting lines, odds or sportsbook data.</p>
   <div class="frame" style="margin-top:12px"><table><thead><tr><th>Source</th><th>Used for</th><th>Terms</th></tr></thead><tbody>
@@ -620,13 +627,13 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
     <tr class="outsideOnly"><td>ESPN</td><td style="white-space:normal">Weekly projections in Start / Sit and the Game Plan, loaded in your browser</td><td style="white-space:normal">Unofficial public feed</td></tr>
   </tbody></table></div>
   <p class="note" style="margin-top:12px">Projections, rankings, dynasty values and recommendations are estimates for entertainment and planning, not guarantees.</p>
-</aside></div>
+</div></div>
 
-<div class="scrim" id="slScrim" hidden><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="slH">
+<div class="scrim" id="slScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="slH">
   <div class="dh"><h2 id="slH" style="flex:1">Import from Sleeper</h2><button class="x" id="closeSleeper" aria-label="Close">✕</button></div>
   <p class="note">Brings in your roster, every team's roster in the league (so the waiver wire shows who's really available) and, if you like, your league's scoring and lineup settings. Sleeper's league pages are public, so no sign-in is needed. Saved in this browser only.</p>
   <div id="slBody"></div>
-</aside></div>
+</div></div>
 
 <script id="data" type="application/json">__DATA__</script>
 <script>
@@ -873,7 +880,7 @@ function renderDynRankings(){
   list.sort((a,b)=> b.dyn-a.dyn);
   const tierOf = tiers(list, 'dyn');
   const q = R.q.trim().toLowerCase();
-  const head = `<tr><th class="rk">#</th><th></th><th>Player</th><th class="r">Age</th><th class="r">Per game now</th><th class="r hide-sm">Next season</th><th class="r">Dynasty value</th><th class="hide-sm">${sparkHead()}</th></tr>`;
+  const head = `<tr><th class="rk">#</th><th><span class="sr">My team</span></th><th>Player</th><th class="r">Age</th><th class="r">Per game now</th><th class="r hide-sm">Next season</th><th class="r">Dynasty value</th><th class="hide-sm">${sparkHead()}</th></tr>`;
   let rows = [], lastTier = 0, shown = 0;
   list.forEach((p,i) => {
     const t = tierOf[i]; if(t!==lastTier && !q && R.pos!=='ALL' && R.pos!=='FLEX'){ rows.push(`<tr class="tier"><td colspan="8"><div class="yard">Tier ${t}</div></td></tr>`); } lastTier = t;
@@ -902,8 +909,8 @@ function renderRankings(){
   const q = R.q.trim().toLowerCase();
   const max = R.pos==='QB'?32 : R.pos==='K'||R.pos==='DST'?18 : 30;
   let head = wk
-    ? `<tr><th class="rk">#</th><th></th><th>Player</th><th>Matchup</th><th class="r">Proj</th><th class="hide-sm">Floor – ceiling</th><th class="r hide-sm">Avg</th><th class="hide-sm">${sparkHead()}</th></tr>`
-    : `<tr><th class="rk">#</th><th></th><th>Player</th><th class="r">ROS pts</th><th class="r">Per game</th><th class="r hide-sm">Games</th><th class="hide-sm">Schedule</th><th class="r">Value</th><th class="hide-sm">${sparkHead()}</th></tr>`;
+    ? `<tr><th class="rk">#</th><th><span class="sr">My team</span></th><th>Player</th><th>Matchup</th><th class="r">Proj</th><th class="hide-sm">Floor – ceiling</th><th class="r hide-sm">Avg</th><th class="hide-sm">${sparkHead()}</th></tr>`
+    : `<tr><th class="rk">#</th><th><span class="sr">My team</span></th><th>Player</th><th class="r">ROS pts</th><th class="r">Per game</th><th class="r hide-sm">Games</th><th class="hide-sm">Schedule</th><th class="r">Value</th><th class="hide-sm">${sparkHead()}</th></tr>`;
   let rows = [], lastTier = 0, rank = 0, shown = 0, ti = 0;
   for(const p of list){
     const onBye = wk && !p.opp;
@@ -931,7 +938,7 @@ function openPlayer(id){
     const pass = p.p==='QB' ? `${f0(h[0])}-${f0(h[1])}-${f0(h[2])}` : '';
     return `<tr><td class="num">${w}</td><td>${esc(oppT)}</td>${p.p==='QB'?`<td class="num">${pass}</td>`:''}<td class="num">${f0(h[3])}${h[4]?`<span class="muted">·${f0(h[4])}TD</span>`:''}</td><td class="num">${f0(h[5])}</td><td class="num">${f0(h[6])}${h[7]?`<span class="muted">·${f0(h[7])}TD</span>`:''}</td>${p.p!=='QB'?'<td></td>':''}<td></td><td class="r num">${f1(p.hist[i])}</td></tr>`;
   }).join('');
-  const logHead = p.kind==='s' ? `<tr><th>Wk</th><th>Opp</th>${p.p==='QB'?'<th>Pass yd-TD-INT</th>':''}<th>Rush yd</th><th>Rec</th><th>Rec yd</th>${p.p!=='QB'?'<th></th>':''}<th></th><th class="r">Pts</th></tr>` : `<tr><th>Wk</th><th>Opp</th><th></th><th class="r">Pts</th></tr>`;
+  const logHead = p.kind==='s' ? `<tr><th>Wk</th><th>Opp</th>${p.p==='QB'?'<th>Pass yd-TD-INT</th>':''}<th>Rush yd</th><th>Rec</th><th>Rec yd</th>${p.p!=='QB'?'<td aria-hidden="true"></td>':''}<td aria-hidden="true"></td><th class="r">Pts</th></tr>` : `<tr><th>Wk</th><th>Opp</th><td aria-hidden="true"></td><th class="r">Pts</th></tr>`;
   let statline = '';
   if(p.kind==='s'){
     const c = s.wk.c, items = [];
@@ -1132,7 +1139,7 @@ function renderSS(){
     return `<tr class="${k==='consensus'?'cons':''}"><th scope="row"><div>${label}</div><div class="ln">${hint}</div></th>${cells}</tr>`;
   }).join('');
   const table = `<h3 style="margin-top:18px">Every angle</h3>
-    <div class="frame lens" style="margin-top:8px"><table><thead><tr><th></th>${ps.map(p=>`<th>${esc(p.n)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="frame lens" style="margin-top:8px"><table><thead><tr><th><span class="sr">Measure</span></th>${ps.map(p=>`<th>${esc(p.n)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
     ${CFG.outside && OUT.status==='done' && (!OUT.sleeper || !OUT.espn) ? `<p class="note" style="margin-top:6px">${[!OUT.sleeper&&'Sleeper',!OUT.espn&&'ESPN'].filter(Boolean).join(' and ')} projections couldn't be loaded${EMBED.charAt(0)==='{'?' in this copy. They load on the hosted site.':'. Reload to try again.'}</p>`:''}
     <p class="note" style="margin-top:6px">${CFG.outside ? "Sleeper and ESPN projections load straight from those sites in your browser and are rescored to your league's settings. " : ''}Highlighted cells lead that row; the lens count uses the consensus projection plus the six history and matchup rows.</p>`;
 
@@ -1755,7 +1762,7 @@ function renderMine(){
     changes = `<p class="note" style="margin-top:10px">Import your team from Sleeper to check this against the lineup you have set there.</p>`;
   }
   const out = L.ps.filter(p=>!L.used.has(p.id)).sort((a,b)=>(L.proj.get(b.id)||-1)-(L.proj.get(a.id)||-1));
-  $('#lineup').innerHTML = `<div class="frame lineup"><table><thead><tr><th></th><th>Start</th><th class="r">Proj</th><th class="hide-sm">Next best on your bench</th><th>Call</th></tr></thead><tbody>${rows}</tbody></table></div>
+  $('#lineup').innerHTML = `<div class="frame lineup"><table><thead><tr><th><span class="sr">Slot</span></th><th>Start</th><th class="r">Proj</th><th class="hide-sm">Next best on your bench</th><th>Call</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="summary">${summary}</div>${changes}
     ${out.length?`<p class="small muted" style="margin:10px 0 0">Bench: ${out.map(p=>`${esc(p.n)} (${L.locked.has(p.id)?((league.taxi||[]).includes(p.id)?'taxi':'IR slot'):!p.opp?'bye':NOPLAY.includes(p.tag)?p.tag:f1(L.proj.get(p.id))})`).join(', ')}</p>`:''}`;
 }
@@ -1801,7 +1808,7 @@ function renderTrade(){
   const inj = g.concat(t).filter(p=>p.tag && p.kind!=='pick'); if(inj.length) notes.push(`Injury status built into values: ${inj.map(p=>`${esc(p.n)} (${p.tag})`).join(', ')}.`);
   v.innerHTML = `${tradeExample?`<p style="margin:0 0 8px"><span class="exnote">Example</span> <span class="small muted">A sample 1-for-2 deal. Remove these and add your own.</span></p>`:''}
     <h2>${verdict}</h2>
-    <div class="meter" aria-label="Trade balance"><div class="fill" style="left:${Math.min(50,fill)}%;width:${Math.abs(fill-50)}%"></div><div class="mid"></div></div>
+    <div class="meter" role="img" aria-label="Trade balance"><div class="fill" style="left:${Math.min(50,fill)}%;width:${Math.abs(fill-50)}%"></div><div class="mid"></div></div>
     <div class="small muted" style="display:flex;justify-content:space-between"><span>Favors them</span><span>Favors you</span></div>
     <p style="margin:12px 0 0">You ${diff>=0?'gain':'lose'} <b class="num">${f0(Math.abs(diff))}</b> ${dyn?'points of dynasty value':'points of rest-of-season value over replacement'}.</p>
     ${notes.length?`<p class="small muted" style="margin:6px 0 0">${notes.join(' ')}</p>`:''}
@@ -1868,7 +1875,7 @@ function renderWaivers(){
     if(!p.opp) why.push(`Bye Wk ${M.week}`);
     return `<tr class="p" data-id="${esc(p.id)}"><td class="rk num">${i+1}</td><td>${starBtn(p)}</td><td><span class="pname">${esc(p.n)}</span> ${posTag(p)}<span class="meta">${esc(p.t)}</span>${injTag(p)}</td><td class="r num">${f1(p.ppg)}</td><td class="r num">${p.opp?f1(p.wk):'BYE'}</td><td class="hide-sm">${oppCell(p)}</td><td><div class="why">${why.map(w=>`<span class="${/Bye/.test(w)?'n':''}">${w}</span>`).join('')||'<span class="n">Depth</span>'}</div></td><td><button class="x" data-hide="${esc(p.id)}" aria-label="Hide ${esc(p.n)}, already taken" title="Already taken in my league">✕</button></td></tr>`;
   });
-  $('#wwTable').innerHTML = `<thead><tr><th class="rk">#</th><th></th><th>Player</th><th class="r">ROS / g</th><th class="r">Wk ${M.week}</th><th class="hide-sm">Matchup</th><th>Why</th><th></th></tr></thead><tbody>${rows.join('') || `<tr><td colspan="8"><div class="empty">Nobody left at this position under these settings.</div></td></tr>`}</tbody>`;
+  $('#wwTable').innerHTML = `<thead><tr><th class="rk">#</th><th><span class="sr">My team</span></th><th>Player</th><th class="r">ROS / g</th><th class="r">Wk ${M.week}</th><th class="hide-sm">Matchup</th><th>Why</th><th><span class="sr">Hide</span></th></tr></thead><tbody>${rows.join('') || `<tr><td colspan="8"><div class="empty">Nobody left at this position under these settings.</div></td></tr>`}</tbody>`;
 }
 
 /* ---------- draft ---------- */
@@ -1922,7 +1929,7 @@ function renderDraft(){
   $('#dStatus').textContent = done ? 'Draft complete' : myTurn ? `You're on the clock · Round ${round}, pick ${n+1}` : `Bots drafting · pick ${n+1}`;
   if(myTurn){
     const rec = recommend().slice(0,10);
-    $('#dAvail').innerHTML = `<div class="frame"><table><thead><tr><th></th><th>Player</th><th class="r">${isDyn()?'Age':'ROS'}</th><th class="r">Value</th><th></th></tr></thead><tbody>${rec.map((x,i)=>`<tr><td>${i===0?'<span class="exnote" style="font-size:9.5px">Pick</span>':''}</td><td>${posTag(x.p)} <span class="pname">${esc(x.p.n)}</span><span class="meta">${esc(x.p.t)}</span>${injTag(x.p)}</td><td class="r num">${isDyn()&&x.p.src&&x.p.src.age!=null?f1(x.p.src.age):f0(x.p.ros)}</td><td class="r num">${f0(x.p.val)}</td><td><button class="btn sm" data-draft="${esc(x.p.id)}">Draft</button></td></tr>`).join('')}</tbody></table></div>
+    $('#dAvail').innerHTML = `<div class="frame"><table><thead><tr><th><span class="sr">Note</span></th><th>Player</th><th class="r">${isDyn()?'Age':'ROS'}</th><th class="r">Value</th><th><span class="sr">Draft</span></th></tr></thead><tbody>${rec.map((x,i)=>`<tr><td>${i===0?'<span class="exnote" style="font-size:9.5px">Pick</span>':''}</td><td>${posTag(x.p)} <span class="pname">${esc(x.p.n)}</span><span class="meta">${esc(x.p.t)}</span>${injTag(x.p)}</td><td class="r num">${isDyn()&&x.p.src&&x.p.src.age!=null?f1(x.p.src.age):f0(x.p.ros)}</td><td class="r num">${f0(x.p.val)}</td><td><button class="btn sm" data-draft="${esc(x.p.id)}">Draft</button></td></tr>`).join('')}</tbody></table></div>
       <div class="adder" style="margin-top:10px"><input id="dSearch" list="plist" placeholder="Draft anyone else" aria-label="Draft another player"><button class="btn alt" id="dSearchGo">Draft</button></div>`;
   } else if(done){
     const score = DR.team.map(t=>t.reduce((a,p)=>a+Math.max(0,p.val),0));
@@ -2393,6 +2400,41 @@ document.addEventListener('change', e => { if(e.target.classList && e.target.cla
 $('#wwN').addEventListener('change', e => { wwN = Math.max(0, +e.target.value||0); renderWaivers(); });
 $('#dTeams').addEventListener('change', fillSlots);
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+// keyboard access, applied to whatever each render draws: player rows open with Enter/Space, scrolling tables can be scrolled with the keyboard
+(() => {
+  const pass = () => {
+    document.querySelectorAll('tr.p:not([tabindex])').forEach(r => { r.tabIndex = 0; if(r.dataset.id){ const n = r.querySelector('.pname'); if(n) r.setAttribute('aria-label', n.textContent + ': open details'); } });
+    document.querySelectorAll('.frame:not([tabindex]), .board-scroll:not([tabindex])').forEach(f => { f.tabIndex = 0;
+      if(!f.hasAttribute('aria-label')){ let h = null, n = f; while(n && !h){ let sib = n.previousElementSibling; while(sib && !h){ h = sib.matches('h1,h2,h3') ? sib : sib.querySelector('h1,h2,h3'); sib = sib.previousElementSibling; } n = n.parentElement; }
+        f.setAttribute('aria-label', (h ? h.textContent.trim() : 'Table') + ' table'); }
+      f.setAttribute('role','region'); });
+    const seen = {}; document.querySelectorAll('[role=region][aria-label]').forEach(f => { if(f.offsetParent===null) return; const l = f.getAttribute('aria-label').replace(/ \(\d+\)$/,''); seen[l] = (seen[l]||0)+1; if(seen[l]>1) f.setAttribute('aria-label', `${l} (${seen[l]})`); });
+  };
+  let q = 0; new MutationObserver(() => { if(!q) q = requestAnimationFrame(() => { q = 0; pass(); }); }).observe(document.body, {childList:true, subtree:true});
+  pass();
+  document.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('tr.p')){ e.preventDefault(); e.target.click(); } });
+  // dialogs: move focus in when one opens, keep Tab inside, give it back to what opened it on close
+  const FOC = 'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])';
+  let opener = null;
+  document.querySelectorAll('.scrim').forEach(sc => new MutationObserver(() => {
+    if(!sc.hidden){
+      if(!sc.contains(document.activeElement)) opener = document.activeElement;
+      requestAnimationFrame(() => { const f = sc.querySelector('.x, [data-close]') || sc.querySelector(FOC); if(f && !sc.contains(document.activeElement)) f.focus({preventScroll:true}); });
+    } else if(!document.querySelector('.scrim:not([hidden])') && opener){
+      const o = opener; opener = null;
+      if(o.isConnected) o.focus({preventScroll:true});
+      else if(o.dataset && o.dataset.id){ const r = document.querySelector(`tr.p[data-id="${CSS.escape(o.dataset.id)}"]`); if(r) r.focus({preventScroll:true}); }
+    }
+  }).observe(sc, {attributes:true, attributeFilter:['hidden']}));
+  document.addEventListener('keydown', e => {
+    if(e.key!=='Tab') return; const sc = document.querySelector('.scrim:not([hidden])'); if(!sc) return;
+    const f = [...sc.querySelectorAll(FOC)].filter(x => x.offsetParent !== null); if(!f.length) return;
+    const first = f[0], last = f[f.length-1];
+    if(!sc.contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+    else if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+  });
+})();
 (() => { const dd = document.querySelector('.navdd'); if(!dd) return;
   const shut = () => { dd.classList.add('shut'); if(dd.contains(document.activeElement)) document.activeElement.blur(); };
   dd.querySelector('.ddmenu').addEventListener('click', shut);
