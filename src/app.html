@@ -625,6 +625,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
     <tr><td><a href="https://docs.sleeper.com/" target="_blank" rel="noopener">Sleeper API</a></td><td style="white-space:normal">League import, rosters, lineups, matchups, trending adds</td><td style="white-space:normal">Free for non-commercial use</td></tr>
     <tr class="outsideOnly"><td>Sleeper projections</td><td style="white-space:normal">Weekly projections in Start / Sit and the Game Plan, loaded in your browser</td><td style="white-space:normal">Public but undocumented feed</td></tr>
     <tr class="outsideOnly"><td>ESPN</td><td style="white-space:normal">Weekly projections in Start / Sit and the Game Plan, loaded in your browser</td><td style="white-space:normal">Unofficial public feed</td></tr>
+    <tr><td>Big Shoulders Display, Public Sans, IBM Plex Mono</td><td style="white-space:normal">Typefaces</td><td style="white-space:normal">SIL Open Font License 1.1</td></tr>
   </tbody></table></div>
   <p class="note" style="margin-top:12px">Projections, rankings, dynasty values and recommendations are estimates for entertainment and planning, not guarantees.</p>
 </div></div>
@@ -645,7 +646,7 @@ const EMBED = ((document.getElementById('data')||{}).textContent||'').trim();
 let D, STALE = false;
 if(EMBED.charAt(0)==='{') D = JSON.parse(EMBED);
 else {
-  try{ const r = await fetch('data.json', {cache:'no-store'}); if(!r.ok) throw new Error('http '+r.status); D = await r.json(); STALE = r.headers.get('X-Fumble-Saved')==='1'; }
+  try{ const r = await (window.__dataP || fetch('data.json', {cache:'no-cache'})); if(!r.ok) throw new Error('http '+r.status); D = await r.json(); STALE = r.headers.get('X-Fumble-Saved')==='1'; }
   catch(e){
     // the server or connection failed: use the copy saved on this device by the last good visit, if there is one
     try{ const c = 'caches' in window ? await caches.match('data.json', {ignoreSearch:true}) : null; if(c){ D = await c.json(); STALE = true; } }catch(_){}
@@ -1550,7 +1551,7 @@ const RC = {week: null, token: 0, grades: null, leagueId: null};
 async function loadHistory(){
   if(HIST) return HIST;
   if(EMBED.charAt(0)==='{'){ HIST = {weeks:{}, sl:{}, es:{}}; return HIST; }
-  try{ const r = await fetch('history.json', {cache:'no-store'}); HIST = r.ok ? await r.json() : {weeks:{}, sl:{}, es:{}}; }
+  try{ const r = await fetch('history.json', {cache:'no-cache'}); HIST = r.ok ? await r.json() : {weeks:{}, sl:{}, es:{}}; }
   catch(e){ HIST = {weeks:{}, sl:{}, es:{}}; }
   return HIST;
 }
@@ -2478,7 +2479,7 @@ let lastCheck = Date.now();
 async function checkForNewData(){
   if(EMBED.charAt(0)==='{') return;           // self-contained copy: nothing to fetch
   try{
-    const r = await fetch('data.json', {cache:'no-store'}); if(!r.ok) return;
+    const r = await fetch('data.json', {cache:'no-cache'}); if(!r.ok) return;
     const d = await r.json(); if(!d.meta || d.meta.built===M.built) return;
     const drafting = DR && DR.picks.length && DR.picks.length < DR.teams*DR.rounds;
     if(!drafting && $('#scrim').hidden && $('#setScrim').hidden && $('#slScrim').hidden){ location.reload(); return; }

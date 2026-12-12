@@ -1,10 +1,11 @@
 // Offline support. Every page load and data request goes to the network first (bypassing the browser
 // cache), so new projections appear as soon as they are published; the saved copy is used only offline.
 const CACHE = 'butler-ff-__BUILD__';
-const SHELL = ['./', './index.html', './data.json', './history.json', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const SHELL = ['./', './index.html', './data.json', './history.json', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+  './fonts/big-shoulders-display-latin-600-normal.woff2', './fonts/big-shoulders-display-latin-800-normal.woff2', './fonts/public-sans-latin-400-normal.woff2', './fonts/public-sans-latin-500-normal.woff2', './fonts/public-sans-latin-600-normal.woff2', './fonts/public-sans-latin-700-normal.woff2', './fonts/ibm-plex-mono-latin-400-normal.woff2', './fonts/ibm-plex-mono-latin-500-normal.woff2'];
 self.addEventListener('install', e => {
   // one missing file (history.json early in a season) must not block the install
-  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(SHELL.map(u => c.add(new Request(u, {cache: 'reload'}))))));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(SHELL.map(u => c.add(new Request(u, {cache: 'no-cache'}))))));  // no-cache: reuse what the page just downloaded when it hasn't changed
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
@@ -14,9 +15,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // Sleeper, fonts: straight to network
+  // fonts never change: serve the saved copy
+  if (url.pathname.includes('/fonts/')) { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(n => { if (n.ok) { const c = n.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return n; }))); return; }
+  // ask the server whether it changed (a small 304 when it hasn't) instead of downloading it again every time
   const fresh = e.request.mode === 'navigate'
-    ? fetch(url.href, {cache: 'no-store', credentials: 'same-origin'})
-    : fetch(e.request.url, {cache: 'no-store'});
+    ? fetch(url.href, {cache: 'no-cache', credentials: 'same-origin'})
+    : fetch(e.request.url, {cache: 'no-cache'});
   const key = e.request.mode === 'navigate' ? './index.html' : e.request;
   // saved copies are labelled so the app can say it is showing older projections
   const label = r => { if (!r) return r; const h = new Headers(r.headers); h.set('X-Fumble-Saved', '1'); return new Response(r.body, {status: r.status, statusText: r.statusText, headers: h}); };

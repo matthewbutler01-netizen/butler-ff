@@ -5,10 +5,14 @@ Usage: python3 scripts/build.py data/data.json site            # hosted site
        python3 scripts/build.py data/data.json out --single    # one self-contained HTML file with data inside
        add --licensed-only to leave out the unofficial Sleeper and ESPN projection feeds (for a commercial version)
 """
-import json, shutil, sys
+import json, re, shutil, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+FONTS = [("Big Shoulders Display", "big-shoulders-display", (600, 800)),
+         ("Public Sans", "public-sans", (400, 500, 600, 700)),
+         ("IBM Plex Mono", "ibm-plex-mono", (400, 500))]
 data_path, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 
@@ -37,6 +41,17 @@ if ('serviceWorker' in navigator) {
 """
 # The app template starts with its <title>, font links and <style>; those belong in <head>.
 split = app.index('<header class="top">')
+if not single:
+    # Hosted site: fonts come from the site itself (no extra connections, cached for offline use),
+    # and the projections request starts as soon as <head> is read instead of after the whole page.
+    gf = re.search(r'<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/[^"]*">\n', app)
+    faces = "".join(
+        f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(fonts/{slug}-latin-{w}-normal.woff2) format('woff2');unicode-range:{LATIN}}}"
+        for fam, slug, ws in FONTS for w in ws)
+    local = (f"<style>{faces}</style>\n"
+             "<script>window.__dataP=fetch('data.json',{cache:'no-cache'});window.__dataP.catch(function(){});</script>\n")
+    app = app.replace(gf.group(0), local) if gf else local + app
+    split = app.index('<header class="top">')
 cfg = '<script>window.BFF_CONFIG={outside:false};</script>\n' if licensed else ''
 page = head + cfg + app[:split] + "</head><body>\n" + app[split:].replace("__DATA__", data) + sw + "</body></html>\n"
 (out / "index.html").write_text(page)
