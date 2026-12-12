@@ -323,6 +323,7 @@ nav.tabs svg{display:none;width:22px;height:22px}
 /* Tools hover menu (desktop only; phones use the bottom bar and the Tools page) */
 .navdd{position:relative;display:flex}
 .ddmenu{display:none}
+.ddback,.ddtitle,.ddall,.ddmenu .glance{display:none}
 @media (min-width:701px){
   nav.tabs{overflow:visible}
   .navdd .ddmenu{position:absolute;top:100%;left:0;z-index:30;min-width:270px;padding:6px;margin-top:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.28)}
@@ -331,9 +332,10 @@ nav.tabs svg{display:none;width:22px;height:22px}
   .navdd.shut .ddmenu{display:none}
   nav.tabs .ddmenu a{display:block;opacity:1;border:0;border-radius:7px;padding:8px 11px;font-family:var(--font-body);text-transform:none;letter-spacing:0;font-size:13px;white-space:nowrap}
   nav.tabs .ddmenu a b{display:block;font-family:var(--font-display);font-weight:800;font-size:16px;letter-spacing:.04em;text-transform:uppercase}
-  nav.tabs .ddmenu a span{display:block;color:var(--muted);font-size:12px}
+  nav.tabs .ddmenu a > span{display:block;color:var(--muted);font-size:12px}
   nav.tabs .ddmenu a:hover,nav.tabs .ddmenu a:focus-visible{background:var(--sunk)}
   nav.tabs .ddmenu a[aria-current="page"]{border:0;box-shadow:inset 3px 0 0 var(--flag);background:var(--sunk)}
+  nav.tabs .ddmenu a.ddall{display:none}
 }
 @media (max-width:700px){
   nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--surface);color:var(--muted);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
@@ -341,7 +343,22 @@ nav.tabs svg{display:none;width:22px;height:22px}
   nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
   nav.tabs svg{display:block}
   .navdd{display:contents}
-  .ddmenu{display:none!important}
+  /* Tools opens a sheet above the bottom bar */
+  .ddback{display:block;position:fixed;inset:0 0 calc(60px + env(safe-area-inset-bottom,0px));z-index:1;background:color-mix(in srgb,#000 45%,transparent);opacity:0;pointer-events:none;transition:opacity .18s}
+  .ddmenu{display:grid;gap:2px;position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:2;max-height:calc(100vh - 140px);overflow-y:auto;background:var(--surface);color:var(--ink);border-radius:16px 16px 0 0;border:1px solid var(--line);border-bottom:0;padding:6px 10px 10px;box-shadow:0 -10px 30px rgba(0,0,0,.25);opacity:0;transform:translateY(16px);visibility:hidden;transition:opacity .18s,transform .18s ease,visibility 0s .18s}
+  .navdd.open .ddback{opacity:1;pointer-events:auto}
+  .navdd.open .ddmenu{opacity:1;transform:none;visibility:visible;transition:opacity .18s,transform .18s ease}
+  .ddtitle{display:block;font-family:var(--font-display);font-weight:800;font-size:20px;letter-spacing:.04em;text-transform:uppercase;padding:12px 8px 6px;position:relative}
+  .ddtitle::before{content:"";position:absolute;top:2px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
+  nav.tabs .ddmenu a{display:block;min-height:0;padding:11px 10px;border-radius:9px;text-align:left;font-size:13px;color:var(--ink)}
+  nav.tabs .ddmenu a b{display:block;font-family:var(--font-display);font-weight:800;font-size:17px;letter-spacing:.04em;text-transform:uppercase}
+  nav.tabs .ddmenu a > span{display:block;color:var(--muted);font-size:12.5px}
+  nav.tabs .ddmenu a:active{background:var(--sunk)}
+  nav.tabs .ddmenu a[aria-current="page"]{background:var(--sunk);box-shadow:inset 3px 0 0 var(--flag);color:var(--ink);font-weight:500}
+  nav.tabs .ddmenu .glance{display:block;font-style:normal;font-size:12px;color:var(--accent);margin-top:3px;white-space:normal}
+  nav.tabs .ddmenu .glance:empty{display:none}
+  nav.tabs .ddmenu a.ddall{text-align:center;font-weight:600;color:var(--accent);border-top:1px solid var(--line);border-radius:0;margin-top:4px}
+  nav.tabs .navdd > a[aria-expanded="true"]{color:var(--accent);font-weight:700}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .wk-big{font-size:46px}
 }
@@ -418,13 +435,16 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
       <a href="#rankings" data-v="rankings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg><span>Players</span></a>
       <a href="#league" data-v="league"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><span>League</span></a>
       <div class="navdd">
-      <a href="#tools" data-v="tools" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span>Tools</span></a>
-        <div class="ddmenu" role="menu" aria-label="Tools">
-          <a href="#startsit" data-v="startsit" role="menuitem"><b>Start / Sit</b><span>Best lineup and player comparisons</span></a>
-          <a href="#waivers" data-v="waivers" role="menuitem"><b>Waiver Wire</b><span>Best pickups from your free agents</span></a>
-          <a href="#trade" data-v="trade" role="menuitem"><b>Trade Analyzer</b><span>Rest-of-season value of any trade</span></a>
-          <a href="#report" data-v="report" role="menuitem"><b>Report Card</b><span>How fumble's advice would have done</span></a>
-          <a href="#draft" data-v="draft" role="menuitem"><b>Draft Room</b><span>Mock drafts and a tiered cheat sheet</span></a>
+      <a href="#tools" data-v="tools" aria-haspopup="true" aria-controls="toolsMenu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span>Tools</span></a>
+        <div class="ddback" aria-hidden="true"></div>
+        <div class="ddmenu" role="menu" aria-label="Tools" id="toolsMenu">
+          <div class="ddtitle">Tools</div>
+          <a href="#startsit" data-v="startsit" role="menuitem"><b>Start / Sit</b><span>Best lineup and player comparisons</span><em class="glance" data-g="startsit"></em></a>
+          <a href="#waivers" data-v="waivers" role="menuitem"><b>Waiver Wire</b><span>Best pickups from your free agents</span><em class="glance" data-g="waivers"></em></a>
+          <a href="#trade" data-v="trade" role="menuitem"><b>Trade Analyzer</b><span>Rest-of-season value of any trade</span><em class="glance" data-g="trade"></em></a>
+          <a href="#report" data-v="report" role="menuitem"><b>Report Card</b><span>How fumble's advice would have done</span><em class="glance" data-g="report"></em></a>
+          <a href="#draft" data-v="draft" role="menuitem"><b>Draft Room</b><span>Mock drafts and a tiered cheat sheet</span><em class="glance" data-g="draft"></em></a>
+          <a href="#tools" data-v="tools" class="ddall">All tools</a>
         </div>
       </div>
     </nav>
@@ -2379,6 +2399,22 @@ window.addEventListener('hashchange', () => show(location.hash.slice(1)));
   dd.addEventListener('keydown', e => { if(e.key==='Escape') shut(); });
   dd.addEventListener('mouseleave', () => dd.classList.remove('shut'));
   dd.addEventListener('focusin', e => { if(e.target.matches('.navdd > a')) dd.classList.remove('shut'); });
+  // phones: the Tools tab opens a sheet instead of going straight to the Tools page
+  const phone = matchMedia('(max-width:700px)'), tab = dd.querySelector(':scope > a');
+  const setOpen = on => {
+    dd.classList.toggle('open', on); tab.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if(on){
+      let G = {}; try{ G = toolGlance(); }catch(e){}
+      dd.querySelectorAll('.glance[data-g]').forEach(el => el.innerHTML = G[el.dataset.g] || '');
+      dd.querySelector('.ddmenu a').focus({preventScroll:true});
+    }
+  };
+  tab.addEventListener('click', e => { if(!phone.matches) return; e.preventDefault(); e.stopPropagation(); setOpen(!dd.classList.contains('open')); });
+  dd.querySelector('.ddback').addEventListener('click', () => setOpen(false));
+  dd.querySelector('.ddmenu').addEventListener('click', e => { if(e.target.closest('a')) setOpen(false); });
+  dd.addEventListener('keydown', e => { if(e.key==='Escape' && dd.classList.contains('open')){ setOpen(false); tab.focus(); } });
+  phone.addEventListener('change', () => setOpen(false));
+  window.addEventListener('hashchange', () => setOpen(false));
 })();
 
 $('#weekchip').textContent = `Week ${M.week}` + (M.weekDates ? ` · ${M.weekDates}` : '');
