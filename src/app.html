@@ -317,6 +317,8 @@ textarea.paste{width:100%;min-height:90px;border:1px solid var(--line);backgroun
 .tool b{display:block;font-family:var(--font-display);font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.03em}
 .tool span{color:var(--muted);font-size:13px}
 .tool:hover{border-color:var(--accent)}
+.tool .glance{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-style:normal;font-size:12.5px;color:var(--ink);font-weight:500}
+.tool .glance .meta{margin-left:2px}
 nav.tabs svg{display:none;width:22px;height:22px}
 /* Tools hover menu (desktop only; phones use the bottom bar and the Tools page) */
 .navdd{position:relative;display:flex}
@@ -613,11 +615,23 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 /* Data loads fresh on every visit: the hosted site fetches data.json without the browser cache.
    A self-contained copy (data embedded below) uses what it carries. */
 const EMBED = ((document.getElementById('data')||{}).textContent||'').trim();
-let D;
+let D, STALE = false;
 if(EMBED.charAt(0)==='{') D = JSON.parse(EMBED);
 else {
-  try{ const r = await fetch('data.json', {cache:'no-store'}); if(!r.ok) throw new Error('http '+r.status); D = await r.json(); }
-  catch(e){ document.querySelector('main').innerHTML = '<div class="empty" style="margin-top:24px">Couldn\'t load the latest projections. Check your connection, then reload the page.</div>'; return; }
+  try{ const r = await fetch('data.json', {cache:'no-store'}); if(!r.ok) throw new Error('http '+r.status); D = await r.json(); STALE = r.headers.get('X-Fumble-Saved')==='1'; }
+  catch(e){
+    // the server or connection failed: use the copy saved on this device by the last good visit, if there is one
+    try{ const c = 'caches' in window ? await caches.match('data.json', {ignoreSearch:true}) : null; if(c){ D = await c.json(); STALE = true; } }catch(_){}
+    if(!D || !D.meta){
+      const off = navigator.onLine === false;
+      document.querySelector('main').innerHTML = `<div class="empty" style="margin-top:24px;padding:28px 18px">
+        <h2 style="margin-bottom:8px">${off ? "You're offline" : "Projections didn't load"}</h2>
+        <p style="margin:0 auto 14px;max-width:46ch">${off ? 'fumble needs a connection the first time it opens on this device. After that it keeps the last projections for offline use.' : "fumble couldn't reach its projections just now. This usually clears up in a minute."}</p>
+        <button class="btn" onclick="location.reload()">Try again</button></div>`;
+      if(off) window.addEventListener('online', () => location.reload(), {once:true});
+      return;
+    }
+  }
 }
 const M = D.meta;
 const $ = s => document.querySelector(s);
@@ -1463,14 +1477,34 @@ function renderPlaybook(fromLive){
   clearTimeout(WK_TIMER);
   if(L_ && (L_.A.left.length || (L_.B && L_.B.left.length))) WK_TIMER = setTimeout(() => { if(view==='week') loadWeekLive(true); }, 60e3);
 }
+// one live line per tool card: what you'd see if you opened it
+function toolGlance(){
+  const G = {}, nm = id => { const p = ALL.find(x=>x.id===id); return p ? esc(p.n) : '?'; };
+  try{
+    const c = closestCall();
+    if(c) G.startsit = `Closest call: ${nm(c.ids[0])} or ${nm(c.ids[1])} at ${esc(c.slot)}, ${f1(Math.abs(c.margin))} pts apart`;
+    else if(!roster.length) G.startsit = 'Import your league or star your players to get your lineup';
+  }catch(e){}
+  try{
+    const w = waiverList('ALL').slice(0,3);
+    if(w.length) G.waivers = `Top pickup${w.length>1?'s':''}: ` + w.map(p=>`${esc(p.n)} <span class="meta">${p.p} · ${esc(p.t)}</span>`).join(', ');
+  }catch(e){}
+  if(league && RC.grades && RC.leagueId===league.id && RC.grades.length){
+    const gain = RC.grades.reduce((t,g)=>t + g.butler - g.yours, 0);
+    G.report = `Season so far: fumble's lineups ${gain>=0?'+':'−'}${f1(Math.abs(gain))} pts vs yours`;
+  }
+  return G;
+}
 function renderTools(){
   const T = [['startsit','Start / Sit','Your best lineup, and any two players compared every way.'],
     ['waivers','Waiver Wire','Pickups ranked by value and rising usage, from your league\'s free agents.'],
     ['trade','Trade Analyzer','Rest-of-season value of any trade, including rookie picks.'],
     ['report','Report Card','How fumble\'s advice would have done for your team, week by week.'],
     ['draft','Draft Room','Mock drafts against bots and a tiered cheat sheet.']];
+  const G = toolGlance();
   $('#toolsv').innerHTML = `<div class="pb-head"><div><div class="eyebrow">Tools</div><h1>Tools</h1></div></div>
-    <div class="tools">${T.map(([v,t,d]) => `<a class="tool" href="#${v}"><b>${t}</b><span>${d}</span></a>`).join('')}</div>`;
+    <div class="tools">${T.map(([v,t,d]) => `<a class="tool" href="#${v}"><b>${t}</b><span>${d}</span>${G[v]?`<em class="glance">${G[v]}</em>`:''}</a>`).join('')}</div>`;
+  if(!trending) loadTrending().then(() => { if(trending && Object.keys(trending).length && view==='tools') renderTools(); }).catch(()=>{});
 }
 let PB_CACHE = null;
 function pbReview(key){
@@ -1762,33 +1796,38 @@ let WW = {pos:'ALL', league:true};
 $('#wwChips').innerHTML = ['ALL','QB','RB','WR','TE','K','DST'].map(x=>`<button class="chip" data-wwpos="${x}" aria-pressed="${x==='ALL'}">${x==='ALL'?'All':x}</button>`).join('');
 const rosterSize = () => S.QB+S.RB+S.WR+S.TE+S.FLEX+S.SFLEX+S.K+S.DST+S.BENCH;
 let wwN = null;
+// free agents ranked for pickup; used by the Waiver Wire and the Tools page
+function waiverList(pos){
+  let taken;
+  if(league && WW.league) taken = new Set(league.taken);
+  else {
+    const n = wwN==null ? S.teams*(rosterSize()-S.K-S.DST) : wwN;
+    const skill = ALL.filter(p=>p.kind==='s').sort((a,b)=>b.ros-a.ros);
+    taken = new Set(skill.slice(0,n).map(p=>p.id));
+    ALL.filter(p=>p.p==='K').sort((a,b)=>b.ros-a.ros).slice(0,S.teams*S.K).forEach(p=>taken.add(p.id));
+    ALL.filter(p=>p.p==='DST').sort((a,b)=>b.ros-a.ros).slice(0,S.teams*S.DST).forEach(p=>taken.add(p.id));
+  }
+  const dyn = isDyn();
+  const list = ALL.filter(p=>!taken.has(p.id) && !isMine(p.id) && !hidden.includes(p.id) && (dyn ? p.val>3 : (p.tag!=='IR' && p.tag!=='SUSP' && p.ros>5)) &&
+    (pos==='ALL' ? p.kind==='s' : p.p===pos));
+  // skill players: rest-of-season value over replacement plus rising usage; K and D/ST are streamed, so this week leads
+  list.forEach(p=>{ const tr = p.kind==='s'?p.src.tr:0; p.wscore = p.kind==='s' ? (dyn ? p.dyn*0.6 + p.vor*0.4 : p.vor) + Math.max(0,tr)*4*(p.g/12) : p.vorW*3 + p.vor*0.2;
+    if(trending && trending[p.id]) p.wscore += Math.min(12, Math.log10(trending[p.id]+1)*3); });
+  return list.sort((a,b)=>b.wscore-a.wscore).slice(0,40);
+}
 function renderWaivers(){
   loadTrending();
   const defN = S.teams*(rosterSize()-S.K-S.DST);
   if(wwN==null) wwN = defN;
   $('#wwN').value = wwN;
   $('#wwLede').textContent = `Best pickups for Week ${M.week} and beyond, ranked by rest-of-season value plus rising usage. Kickers and defenses are ranked for streaming under their own filters. Assumes the top ${wwN} skill players, ${S.teams*S.K} kickers and ${S.teams*S.DST} defenses in a ${S.teams}-team league are rostered.`;
-  let taken;
   const useLeague = !!(league && WW.league);
   $('#wwSleeper').textContent = league ? (useLeague ? 'Using '+league.name : 'Use '+league.name) : 'Use my Sleeper league';
   $('#wwSleeper').setAttribute('aria-pressed', useLeague);
   $('#wwN').disabled = useLeague;
-  if(useLeague){
-    taken = new Set(league.taken);
-    $('#wwLede').textContent = `Players nobody rosters in ${league.name}, ranked by rest-of-season value plus rising usage. Kickers and defenses are ranked for streaming under their own filters. Rosters as of your last import.`;
-  } else {
-  const skill = ALL.filter(p=>p.kind==='s').sort((a,b)=>b.ros-a.ros);
-  taken = new Set(skill.slice(0,wwN).map(p=>p.id));
-  ALL.filter(p=>p.p==='K').sort((a,b)=>b.ros-a.ros).slice(0,S.teams*S.K).forEach(p=>taken.add(p.id));
-  ALL.filter(p=>p.p==='DST').sort((a,b)=>b.ros-a.ros).slice(0,S.teams*S.DST).forEach(p=>taken.add(p.id));
-  }
+  if(useLeague) $('#wwLede').textContent = `Players nobody rosters in ${league.name}, ranked by rest-of-season value plus rising usage. Kickers and defenses are ranked for streaming under their own filters. Rosters as of your last import.`;
   const dyn = isDyn();
-  let list = ALL.filter(p=>!taken.has(p.id) && !isMine(p.id) && !hidden.includes(p.id) && (dyn ? p.val>3 : (p.tag!=='IR' && p.tag!=='SUSP' && p.ros>5)) &&
-    (WW.pos==='ALL' ? p.kind==='s' : p.p===WW.pos));
-  // skill players: rest-of-season value over replacement plus rising usage; K and D/ST are streamed, so this week leads
-  list.forEach(p=>{ const tr = p.kind==='s'?p.src.tr:0; p.wscore = p.kind==='s' ? (dyn ? p.dyn*0.6 + p.vor*0.4 : p.vor) + Math.max(0,tr)*4*(p.g/12) : p.vorW*3 + p.vor*0.2;
-    if(trending && trending[p.id]) p.wscore += Math.min(12, Math.log10(trending[p.id]+1)*3); });
-  list.sort((a,b)=>b.wscore-a.wscore); list = list.slice(0,40);
+  const list = waiverList(WW.pos);
   $('#wwTrendNote').hidden = !(trending && Object.keys(trending).length);
   const rows = list.map((p,i)=>{
     const why = [];
@@ -2350,6 +2389,12 @@ if(!CFG.outside) document.querySelectorAll('.outsideOnly').forEach(el => el.hidd
 fillSlots();
 recompute(); syncFmt();
 show(location.hash.slice(1) || homeView());
+if(STALE){
+  const b = document.createElement('div'); b.className = 'msg'; b.id = 'staleNote'; b.style.cssText = 'margin:14px 0 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+  b.innerHTML = `<span style="flex:1;min-width:200px">${navigator.onLine===false?"You're offline, so":"fumble couldn't reach the server, so"} you're seeing projections saved on this device (built ${esc(M.built)}). They may be out of date.</span><button class="btn sm" onclick="location.reload()">Try again</button>`;
+  document.querySelector('main').prepend(b);
+  window.addEventListener('online', () => location.reload(), {once:true});
+}
 
 let lastCheck = Date.now();
 async function checkForNewData(){

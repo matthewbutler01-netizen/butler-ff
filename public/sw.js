@@ -17,8 +17,13 @@ self.addEventListener('fetch', e => {
   const fresh = e.request.mode === 'navigate'
     ? fetch(url.href, {cache: 'no-store', credentials: 'same-origin'})
     : fetch(e.request.url, {cache: 'no-store'});
+  const key = e.request.mode === 'navigate' ? './index.html' : e.request;
+  // saved copies are labelled so the app can say it is showing older projections
+  const label = r => { if (!r) return r; const h = new Headers(r.headers); h.set('X-Fumble-Saved', '1'); return new Response(r.body, {status: r.status, statusText: r.statusText, headers: h}); };
+  const saved = () => caches.match(key, {ignoreSearch: true}).then(r => r ? label(r) : caches.match('./index.html'));
   e.respondWith(fresh.then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request.mode === 'navigate' ? './index.html' : e.request, copy)); }
-    return r;
-  }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
+    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); return r; }
+    // a server error (5xx) falls back to the saved copy when there is one; 404s pass through
+    return r.status >= 500 ? saved().then(c => c || r) : r;
+  }).catch(saved));
 });
