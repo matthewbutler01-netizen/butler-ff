@@ -1381,7 +1381,8 @@ function buildPlaybook(){
   const starters = L.rows.filter(r=>r.p).map(r=>r.p);
   const qs = starters.filter(p=>p.tag==='Q');
   const kickOf = p => M.kick && M.kick[p.t];
-  const early = starters.filter(p => { const k = kickOf(p); return k && /^Thu|^Fri|^Sat/.test(k[1]); });
+  // starters playing before Sunday whose game hasn't kicked off yet (a finished Thursday game is no longer a to-do)
+  const early = starters.filter(p => { const k = kickOf(p); return k && /^Thu|^Fri|^Sat/.test(k[1]) && !hasStarted(p); });
   const prep = [], prepWhy = [];
   qs.forEach(p => {
     const L2 = buildLineup(roster.filter(id=>id!==p.id)); const sub = L2.rows.find(r => r.p && !L.used.has(r.p.id));
@@ -1767,17 +1768,26 @@ let CONS = null;   // per-render memo of consensus projections (the Game Plan ev
 function cons(p){ if(CONS && CONS.has(p.id)) return CONS.get(p.id); const L = lenses(p), v = L.consensus ? L.consensus.v : 0; if(CONS) CONS.set(p.id, v); return v; }
 function startable(p, locked){ return p.opp && !NOPLAY.includes(p.tag) && !locked.has(p.id); }
 const SLOT_RULES = [['QB',['QB']],['RB',['RB']],['WR',['WR']],['TE',['TE']],['FLEX',['RB','WR','TE']],['SFLX',['QB','RB','WR','TE']],['K',['K']],['DST',['DST']]];
+// A player whose game has kicked off is locked where your league's site has him: in your lineup if he's in it,
+// out of it if he's on your bench. Only known when the league's lineup was imported.
+const hasStarted = p => { const k = p && p.opp && kickAt(p.t); return !!k && k.getTime() <= nowMs(); };
 function buildLineup(ids){
   const ps = (ids || roster).map(id=>BY[id]).filter(notPick);
   const locked = lockedSet();
-  const proj = new Map(ps.map(p=>[p.id, startable(p,locked) ? cons(p) : 0]));
-  const pool = ps.filter(p=>startable(p,locked)).sort((a,b)=>proj.get(b.id)-proj.get(a.id));
+  const setIds = league && Array.isArray(league.starters) && league.starters.some(x=>x.id) ? new Set(league.starters.map(x=>x.id).filter(Boolean)) : null;
+  const started = new Set(setIds ? ps.filter(hasStarted).map(p=>p.id) : []);
+  const proj = new Map(ps.map(p=>[p.id, startable(p,locked) || (started.has(p.id) && setIds.has(p.id)) ? cons(p) : 0]));
+  const forced = ps.filter(p => started.has(p.id) && setIds.has(p.id)).sort((a,b)=>proj.get(b.id)-proj.get(a.id));
+  const pool = ps.filter(p=>startable(p,locked) && !started.has(p.id)).sort((a,b)=>proj.get(b.id)-proj.get(a.id));
   const used = new Set(), rows = [];
   const count = {QB:S.QB, RB:S.RB, WR:S.WR, TE:S.TE, FLEX:S.FLEX, SFLX:S.SFLEX, K:S.K, DST:S.DST};
-  SLOT_RULES.forEach(([lbl, ok]) => { for(let i=0;i<(count[lbl]||0);i++){
-    const p = pool.find(x=>!used.has(x.id) && ok.includes(x.p)); if(p) used.add(p.id); rows.push({lbl, ok, p}); } });
-  // best bench alternative for every slot, once the lineup is set
-  rows.forEach(r => { r.alt = pool.find(x=>!used.has(x.id) && r.ok.includes(x.p)) || null;
+  SLOT_RULES.forEach(([lbl, ok]) => { for(let i=0;i<(count[lbl]||0);i++) rows.push({lbl, ok, p:null}); });
+  // locked starters keep a slot first (their own position before flex), then the rest is filled by projection
+  forced.forEach(p => { const r = rows.find(r => !r.p && r.ok.includes(p.p)); if(r){ r.p = p; r.locked = true; used.add(p.id); } });
+  rows.forEach(r => { if(r.p) return; const p = pool.find(x=>!used.has(x.id) && r.ok.includes(x.p)); if(p){ used.add(p.id); r.p = p; } });
+  // best bench alternative for every open slot, once the lineup is set
+  rows.forEach(r => { if(r.locked){ r.alt = null; r.margin = null; return; }
+    r.alt = pool.find(x=>!used.has(x.id) && r.ok.includes(x.p)) || null;
     r.margin = r.p && r.alt ? proj.get(r.p.id) - proj.get(r.alt.id) : null; });
   const total = rows.reduce((a,r)=>a+(r.p?proj.get(r.p.id):0),0);
   return {ps, rows, used, proj, locked, total, bench: ps.filter(p=>!used.has(p.id))};
@@ -1805,7 +1815,7 @@ function renderMine(){
   const rows = L.rows.map(r => {
     if(!r.p) return `<tr><td class="slotc">${r.lbl}</td><td colspan="4"><span class="muted">Nobody available: check the waiver wire</span></td></tr>`;
     const status = !slIds ? '' : slIds.has(r.p.id) ? `<span class="okc">Set in ${PLAT()}</span>` : `<span class="chg">Start in ${PLAT()}</span>`;
-    const call = r.margin==null ? '<span class="muted">No bench option</span>' : r.margin < 2 ? `<span class="call-close">Close call</span> <span class="small muted">by ${f1(r.margin)}</span>` : `<span class="call-clear">Clear</span> <span class="small muted">by ${f1(r.margin)}</span>`;
+    const call = r.locked ? '<span class="muted">Locked: game has started</span>' : r.margin==null ? '<span class="muted">No bench option</span>' : r.margin < 2 ? `<span class="call-close">Close call</span> <span class="small muted">by ${f1(r.margin)}</span>` : `<span class="call-clear">Clear</span> <span class="small muted">by ${f1(r.margin)}</span>`;
     return `<tr>
       <td class="slotc">${r.lbl}</td>
       <td><div class="pn">${esc(r.p.n)} ${injTag(r.p)}${status}</div><div class="sub">${r.p.p} · ${esc(r.p.t)} ${fmt(r.p)}</div></td>
@@ -2822,7 +2832,7 @@ function alertDiff(a, b){
     const better = isOut(was) && !isOut(now) || (was && !now);
     out.push({sev: better ? 'green' : isOut(now) ? 'red' : 'amber', kind:'inj', html:`${pl(id)}: ${word(was)} → <b>${word(now)}</b>.`}); });
   // 3. lineup calls that flipped (same week and scoring only)
-  if(sameWeek && sameCfg) benched.forEach(outId => { if(handled.has(outId)) return; const inId = takeIn(outId); if(!inId) return;
+  if(sameWeek && sameCfg) benched.forEach(outId => { if(handled.has(outId) || hasStarted(BY[outId])) return; const inId = takeIn(outId); if(!inId || hasStarted(BY[inId])) return;
     out.push({sev:'blue', kind:'flip', html:`fumble now starts ${pl(inId)} over ${pl(outId)} <span class="meta">${f1(b.proj[inId])} vs ${f1(b.proj[outId])} projected</span>.`, go:'startsit'}); });
   // 4. waiver targets rising
   if(sameCfg){ const was = Object.fromEntries(a.ww), mineNow = new Set(b.roster);
