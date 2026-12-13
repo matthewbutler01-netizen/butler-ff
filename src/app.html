@@ -368,6 +368,21 @@ nav.tabs svg{display:none;width:22px;height:22px}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .wk-big{font-size:46px}
 }
+
+/* since you last checked */
+.alerts{margin-bottom:16px;border-left:4px solid var(--flag)}
+.al-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.al-head h2{font-size:18px}
+.alerts ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.alerts li{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:7px;background:var(--sunk);font-size:13.5px}
+.alerts li > span{flex:1;min-width:0}
+.alerts li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted);transform:translateY(-1px)}
+.alerts li.al-red::before{background:var(--bad)} .alerts li.al-amber::before{background:var(--warn)} .alerts li.al-green::before{background:var(--good)} .alerts li.al-blue::before{background:var(--accent)}
+.alerts li a{color:var(--accent);font-weight:600;white-space:nowrap}
+.alink{border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
+.alink:hover{text-decoration-color:currentColor}
+.al-dot{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;margin-left:6px;border-radius:9px;background:var(--flag);color:var(--flag-ink);font-family:var(--font-body);font-size:10.5px;font-weight:700;letter-spacing:0;vertical-align:3px}
+@media (max-width:700px){ nav.tabs > a{position:relative} .al-dot{position:absolute;top:2px;left:calc(50% + 6px);margin:0;vertical-align:0} }
 /* game plan */
 .pb-head{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .pb-head > div{min-width:0}
@@ -460,13 +475,13 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 
 <main class="wrap" id="main" tabindex="-1">
   <!-- GAME PLAN -->
-  <section class="view" id="v-week" hidden><div id="pb"></div></section>
+  <section class="view" id="v-week" hidden><div class="alertsHost" data-for="week"></div><div id="pb"></div></section>
 
   <!-- LEAGUE: every matchup and the NFL slate -->
   <section class="view" id="v-league" hidden><div id="wkv"></div></section>
 
   <!-- TOOLS -->
-  <section class="view" id="v-tools" hidden><div id="toolsv"></div></section>
+  <section class="view" id="v-tools" hidden><div class="alertsHost" data-for="tools"></div><div id="toolsv"></div></section>
 
   <!-- REPORT CARD -->
   <section class="view" id="v-report" hidden><div id="rc"></div></section>
@@ -2311,6 +2326,82 @@ function show(v){
   document.querySelectorAll('nav.tabs .ddmenu a').forEach(a=>a.setAttribute('aria-current', a.dataset.v===view?'page':'false'));
   renderView();
 }
+
+/* ---------- Since you last checked: in-app alerts ----------
+   fumble keeps a picture of your team from the last time you said "Got it" and lists what changed since:
+   a starter ruled out, injury status changes, lineup calls that flipped, and free agents rising on the waiver wire.
+   Lineup calls use fumble's own projection (not the Sleeper/ESPN feeds, which load later and would cause false flips). */
+const ALERT_KEY = 'alertBase';
+function alertState(){
+  const ps = roster.map(id=>BY[id]).filter(notPick);
+  const locked = lockedSet();
+  const pool = ps.filter(p=>startable(p,locked)).sort((a,b)=>b.wk-a.wk);
+  const used = new Set();
+  const count = {QB:S.QB, RB:S.RB, WR:S.WR, TE:S.TE, FLEX:S.FLEX, SFLX:S.SFLEX, K:S.K, DST:S.DST};
+  SLOT_RULES.forEach(([lbl, ok]) => { for(let i=0;i<(count[lbl]||0);i++){ const x = pool.find(q=>!used.has(q.id) && ok.includes(q.p)); if(x) used.add(x.id); } });
+  let ww = [];
+  try{ ww = waiverList('ALL').slice(0,10).map((x,i)=>[x.id, i+1]); }catch(e){}
+  return { built: M.built, week: M.week, key: league && league.id ? league.id : 'local', cfg: JSON.stringify(S), at: Date.now(),
+    roster: roster.slice(), tags: Object.fromEntries(ps.map(x=>[x.id, x.tag||''])),
+    proj: Object.fromEntries(ps.map(x=>[x.id, Math.round((x.wk||0)*10)/10])), starters: [...used], ww };
+}
+function alertDiff(a, b){
+  const out = [], nm = id => BY[id] ? esc(BY[id].n) : 'A player', pl = id => `<button class="alink" data-alert-player="${esc(id)}">${nm(id)}</button>`;
+  const both = new Set(a.roster.filter(id => b.roster.includes(id) && BY[id]));
+  const isOut = t => NOPLAY.includes(t), word = t => t ? (TAGW[t] || t) : 'healthy';
+  const sameWeek = a.week===b.week, sameCfg = a.cfg===b.cfg;
+  const started = b.starters.filter(id => !a.starters.includes(id) && both.has(id));
+  const benched = a.starters.filter(id => !b.starters.includes(id) && both.has(id));
+  const fits = (inId, outId) => { const pi = BY[inId].p, po = BY[outId].p; return pi===po || (['RB','WR','TE'].includes(pi) && ['RB','WR','TE'].includes(po)); };
+  const takeIn = outId => { let i = started.findIndex(id => BY[id].p===BY[outId].p); if(i<0) i = started.findIndex(id => fits(id, outId)); return i<0 ? null : started.splice(i,1)[0]; };
+  const handled = new Set();
+  // 1. starter ruled out
+  a.starters.forEach(id => { if(!both.has(id)) return; const was = a.tags[id]||'', now = b.tags[id]||'';
+    if(isOut(now) && !isOut(was)){ handled.add(id); const repl = sameWeek ? takeIn(id) : null; const bi = benched.indexOf(id); if(bi>=0) benched.splice(bi,1);
+      out.push({sev:'red', kind:'out', html:`${pl(id)} is now <b>${word(now)}</b>.${repl ? ` fumble moves ${pl(repl)} into your lineup.` : ' Check your lineup.'}`, go:'startsit'}); } });
+  // 2. injury status changes
+  both.forEach(id => { if(handled.has(id)) return; const was = a.tags[id]||'', now = b.tags[id]||''; if(was===now) return;
+    const better = isOut(was) && !isOut(now) || (was && !now);
+    out.push({sev: better ? 'green' : isOut(now) ? 'red' : 'amber', kind:'inj', html:`${pl(id)}: ${word(was)} → <b>${word(now)}</b>.`}); });
+  // 3. lineup calls that flipped (same week and scoring only)
+  if(sameWeek && sameCfg) benched.forEach(outId => { if(handled.has(outId)) return; const inId = takeIn(outId); if(!inId) return;
+    out.push({sev:'blue', kind:'flip', html:`fumble now starts ${pl(inId)} over ${pl(outId)} <span class="meta">${f1(b.proj[inId])} vs ${f1(b.proj[outId])} projected</span>.`, go:'startsit'}); });
+  // 4. waiver targets rising
+  if(sameCfg){ const was = Object.fromEntries(a.ww), mineNow = new Set(b.roster);
+    b.ww.filter(([id, r]) => r<=5 && !mineNow.has(id) && BY[id] && (!was[id] || was[id]-r>=3)).slice(0,3).forEach(([id, r]) =>
+      out.push({sev:'blue', kind:'ww', html:`${pl(id)} <span class="meta">${BY[id].p} · ${esc(BY[id].t)}</span> ${was[id] ? `rose to #${r} on the waiver wire (was #${was[id]})` : `is new in your top waiver pickups at #${r}`}.`, go:'waivers'})); }
+  return out;
+}
+function alertsNow(){
+  if(!roster.length) return null;
+  const all = store.get(ALERT_KEY, {}), cur = alertState(), base = all[cur.key];
+  if(!base){ all[cur.key] = cur; store.set(ALERT_KEY, all); return null; }   // first visit: this is the starting point
+  const list = alertDiff(base, cur);
+  return list.length ? {list, since: base.at} : null;
+}
+function alertsPanel(){
+  const A = alertsNow(); if(!A) return '';
+  const order = {red:0, amber:1, blue:2, green:3}, L = A.list.sort((x,y)=>order[x.sev]-order[y.sev]);
+  const when = new Date(A.since).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'});
+  const GO = {startsit:'Start / Sit', waivers:'Waiver Wire'};
+  return `<div class="panel alerts" role="region" aria-label="Since you last checked">
+    <div class="al-head"><h2>Since you last checked</h2><span class="small muted">${when}</span><span class="spacer"></span><button class="btn sm" data-alert-seen="1">Got it</button></div>
+    <ul>${L.map(x=>`<li class="al-${x.sev}"><span>${x.html}</span>${x.go?`<a class="small" href="#${x.go}">${GO[x.go]}</a>`:''}</li>`).join('')}</ul></div>`;
+}
+function alertsBadge(){
+  const t = document.querySelector('nav.tabs > a[data-v="week"]'); if(!t) return;
+  let n = 0; try{ const A = alertsNow(); n = A ? A.list.length : 0; }catch(e){}
+  let b = t.querySelector('.al-dot'); if(!n){ if(b) b.remove(); t.removeAttribute('aria-description'); return; }
+  if(!b){ b = document.createElement('span'); b.className = 'al-dot'; b.setAttribute('aria-hidden','true'); t.appendChild(b); }
+  b.textContent = n > 9 ? '9+' : n; t.setAttribute('aria-description', `${n} update${n>1?'s':''} since you last checked`);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-alert-player],[data-alert-seen]'); if(!t) return;
+  if(t.dataset.alertPlayer){ openPlayer(t.dataset.alertPlayer); return; }
+  const all = store.get(ALERT_KEY, {}), cur = alertState(); all[cur.key] = cur; store.set(ALERT_KEY, all);
+  document.querySelectorAll('.alertsHost').forEach(el => el.innerHTML = ''); alertsBadge();
+});
+
 function renderView(){
   if(view==='week') renderPlaybook();
   if(view==='league') renderWeek();
@@ -2321,6 +2412,11 @@ function renderView(){
   if(view==='trade') renderTrade();
   if(view==='waivers') renderWaivers();
   if(view==='draft'){ if(dtView==='mock') renderDraft(); else renderCheat(); }
+  try{
+    const host = document.querySelector(`.alertsHost[data-for="${view}"]`);
+    if(host) host.innerHTML = alertsPanel();
+    alertsBadge();
+  }catch(e){}
 }
 function renderAll(){ recompute(); syncFmt(); renderView(); snapshot(); }
 
