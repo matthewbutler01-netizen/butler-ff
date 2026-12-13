@@ -1,5 +1,5 @@
-// fumble push notifications.
-// Remembers each subscriber's roster and, every hour, compares fumble's injury report (injuries.json, published by the
+// Fourth & Flex (formerly fumble) push notifications.
+// Remembers each subscriber's roster and, every hour, compares the app's injury report (injuries.json, published by the
 // hourly site build) with what that subscriber last heard about. New statuses go out as one Web Push notification.
 // Quiet hours (11 PM to 8 AM in the subscriber's time zone) hold notifications until morning.
 //
@@ -9,9 +9,9 @@
 //   last-run         {built, held}: the last injury file processed, and whether any news is waiting out quiet hours
 
 import {yStart, yCallback, yApi, yahooReady} from './yahoo.js';
-const SITE = 'https://matthewbutler01-netizen.github.io/butler-ff/';
+const SITE = 'https://fourthandflex.com/';
 const CONTACT = 'https://github.com/matthewbutler01-netizen/butler-ff';
-const ORIGINS = ['https://matthewbutler01-netizen.github.io', 'https://ff.butlersbbq.com', 'http://localhost:8765', 'http://127.0.0.1:8765'];
+const ORIGINS = ['https://matthewbutler01-netizen.github.io', 'https://ff.butlersbbq.com', 'https://fourthandflex.com', 'https://www.fourthandflex.com', 'http://localhost:8765', 'http://127.0.0.1:8765'];
 const OUT = ['O', 'D', 'IR', 'SUSP'];
 const WORD = {Q: 'questionable', D: 'doubtful', O: 'out', IR: 'on injured reserve', SUSP: 'suspended', '': 'healthy'};
 
@@ -91,7 +91,7 @@ function message(ch){
     : outs.length > 1 ? `${outs.length} starters ruled out`
     : ch.length === 1 ? (lead.now ? `${lead.name} is ${WORD[lead.now] || lead.now}` : `${lead.name} is off the injury report`)
     : `${ch.length} injury updates for your team`;
-  const body = (ch.length === 1 ? (lead.ruledOut ? `${line(lead)}. Open fumble to fix your lineup.` : line(lead) + '.') : ch.slice(0, 4).map(line).join('\n') + (ch.length > 4 ? `\n+${ch.length - 4} more` : ''));
+  const body = (ch.length === 1 ? (lead.ruledOut ? `${line(lead)}. Open 4&F to fix your lineup.` : line(lead) + '.') : ch.slice(0, 4).map(line).join('\n') + (ch.length > 4 ? `\n+${ch.length - 4} more` : ''));
   return {title, body, url: SITE + (ch.some(c => c.ruledOut) ? '#startsit' : '#week'), tag: 'fumble-injuries', urgent: ch.some(c => c.ruledOut)};
 }
 
@@ -169,7 +169,7 @@ export default {
           injuryCheck: r ? {lastFile: r.built, at: new Date(r.at).toISOString(), heldForMorning: r.held} : 'not run yet'}, 200, origin);
       }
       if (url.pathname.startsWith('/yahoo/')) {
-        const RETURNS = [SITE, 'https://matthewbutler01-netizen.github.io/butler-ff/', 'https://ff.butlersbbq.com/', 'http://localhost:8765/', 'http://127.0.0.1:8765/'];
+        const RETURNS = [SITE, 'https://matthewbutler01-netizen.github.io/butler-ff/', 'https://ff.butlersbbq.com/', 'https://www.fourthandflex.com/', 'http://localhost:8765/', 'http://127.0.0.1:8765/'];
         if (url.pathname === '/yahoo/ready') return json({ready: yahooReady(env)}, 200, origin);
         if (!yahooReady(env)) return json({error: 'yahoo not set up'}, 503, origin);
         if (url.pathname === '/yahoo/start') return yStart(env, req, RETURNS);
@@ -177,14 +177,14 @@ export default {
         try { return json(await yApi(env, req, url.pathname), 200, origin); }
         catch (e) { return json({error: e.code || 'yahoo'}, e.code === 'signin' ? 401 : e.code === 'notfound' ? 404 : 502, origin); }
       }
-      if (req.method !== 'POST') return json({service: 'fumble push'}, 200, origin);
+      if (req.method !== 'POST') return json({service: 'Fourth & Flex push'}, 200, origin);
       const body = await req.json().catch(() => null);
       if (url.pathname === '/subscribe') { const [b, st] = await subscribe(env, body); return json(b, st, origin); }
       if (url.pathname === '/unsubscribe') { if (body && body.endpoint) await env.PUSH.delete('sub:' + await sha256hex(body.endpoint)); return json({ok: true}, 200, origin); }
       if (url.pathname === '/test') {
         const rec = body && body.endpoint && await env.PUSH.get('sub:' + await sha256hex(body.endpoint), 'json');
         if (!rec) return json({error: 'not subscribed'}, 404, origin);
-        const st = await send(env, rec.sub, {title: 'fumble alerts are on', body: `You'll hear about injury news for your ${rec.roster.length} players, held overnight until 8 AM.`, url: SITE + '#week', tag: 'fumble-test'});
+        const st = await send(env, rec.sub, {title: 'Fourth & Flex alerts are on', body: `You'll hear about injury news for your ${rec.roster.length} players, held overnight until 8 AM.`, url: SITE + '#week', tag: 'fumble-test'});
         return json({ok: st >= 200 && st < 300, status: st}, 200, origin);
       }
       return json({error: 'not found'}, 404, origin);

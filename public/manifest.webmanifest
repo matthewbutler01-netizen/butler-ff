@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "fumble",
-  "short_name": "fumble",
-  "description": "Weekly NFL fantasy rankings, start/sit, trades, waivers and mock drafts. No betting data.",
+  "name": "Fourth & Flex",
+  "short_name": "4&F",
+  "description": "Fantasy football lineup, waiver and trade advice for your league, built from public NFL play-by-play data. No betting data.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -50,7 +50,7 @@
       "sizes": "1280x800",
       "type": "image/webp",
       "form_factor": "wide",
-      "label": "fumble on a computer"
+      "label": "Fourth & Flex on a computer"
     }
   ],
   "shortcuts": [

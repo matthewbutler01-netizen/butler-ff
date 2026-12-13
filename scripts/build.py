@@ -30,14 +30,14 @@ head = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="fumble">
+<meta name="apple-mobile-web-app-title" content="4&amp;F">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 """
 sw = """<script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
-// Android and desktop browsers offer to install fumble once; keep the offer so the app's Install button can use it
+// Android and desktop browsers offer to install the app once; keep the offer so the app's Install button can use it
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; document.dispatchEvent(new Event('fumble-installable')); });
 </script>
 """

@@ -12,7 +12,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
-// If fumble moves to a new web address, the old one answers every page load with a redirect. Follow it, and retire
+// If the app moves to a new web address, the old one answers every page load with a redirect. Follow it, and retire
 // this copy: stop its phone alerts (the copy at the new address has its own) and remove it with its saved files.
 // Inside this app's folder nothing else redirects, so a redirected page load means the app has moved.
 async function retire(){
@@ -42,11 +42,11 @@ self.addEventListener('fetch', e => {
   }).catch(saved));
 });
 
-// Phone alerts: show what the push service sends, and open fumble on the right page when tapped.
+// Phone alerts: show what the push service sends, and open the app on the right page when tapped.
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (_) { m = {body: e.data ? e.data.text() : ''}; }
-  e.waitUntil(self.registration.showNotification(m.title || 'fumble', {
-    body: m.body || '', tag: m.tag || 'fumble', renotify: true, icon: './icons/icon-192.png', badge: './icons/icon-192.png',
+  e.waitUntil(self.registration.showNotification(m.title || 'Fourth & Flex', {
+    body: m.body || '', tag: m.tag || 'fumble', renotify: true, icon: './icons/icon-192.png', badge: './icons/badge-96.png',
     data: {url: m.url || './#week'}, requireInteraction: !!m.urgent}).then(() => moved()).then(gone => gone && retire()));
 });
 self.addEventListener('notificationclick', e => {
