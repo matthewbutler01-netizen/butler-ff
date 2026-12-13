@@ -54,7 +54,8 @@ jobs:
               old += urllib.request.urlopen(os.environ["LIVE_URL"].replace("data.json", "history.json"), timeout=30).read().decode()
           except Exception as e:
               print("Live data not readable:", e); old = None
-          changed = os.environ["EVENT"] != "schedule" or old != new
+          # a push always deploys; hourly runs (GitHub's schedule, or the push service starting this workflow) only when the data changed
+          changed = os.environ["EVENT"] == "push" or old != new
           print("Deploying." if changed else "No new data since the last deploy; skipping.")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"changed={'true' if changed else 'false'}\n")

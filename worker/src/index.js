@@ -11,7 +11,7 @@
 import {yStart, yCallback, yApi, yahooReady} from './yahoo.js';
 const SITE = 'https://matthewbutler01-netizen.github.io/butler-ff/';
 const CONTACT = 'https://github.com/matthewbutler01-netizen/butler-ff';
-const ORIGINS = ['https://matthewbutler01-netizen.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
+const ORIGINS = ['https://matthewbutler01-netizen.github.io', 'https://ff.butlersbbq.com', 'http://localhost:8765', 'http://127.0.0.1:8765'];
 const OUT = ['O', 'D', 'IR', 'SUSP'];
 const WORD = {Q: 'questionable', D: 'doubtful', O: 'out', IR: 'on injured reserve', SUSP: 'suspended', '': 'healthy'};
 
@@ -169,7 +169,7 @@ export default {
           injuryCheck: r ? {lastFile: r.built, at: new Date(r.at).toISOString(), heldForMorning: r.held} : 'not run yet'}, 200, origin);
       }
       if (url.pathname.startsWith('/yahoo/')) {
-        const RETURNS = [SITE, 'http://localhost:8765/', 'http://127.0.0.1:8765/'];
+        const RETURNS = [SITE, 'https://matthewbutler01-netizen.github.io/butler-ff/', 'https://ff.butlersbbq.com/', 'http://localhost:8765/', 'http://127.0.0.1:8765/'];
         if (url.pathname === '/yahoo/ready') return json({ready: yahooReady(env)}, 200, origin);
         if (!yahooReady(env)) return json({error: 'yahoo not set up'}, 503, origin);
         if (url.pathname === '/yahoo/start') return yStart(env, req, RETURNS);

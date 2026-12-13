@@ -12,6 +12,15 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
+// If fumble moves to a new web address, the old one answers every page load with a redirect. Follow it, and retire
+// this copy: stop its phone alerts (the copy at the new address has its own) and remove it with its saved files.
+// Inside this app's folder nothing else redirects, so a redirected page load means the app has moved.
+async function retire(){
+  try { const s = await self.registration.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (_) {}
+  try { await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch (_) {}
+  try { await self.registration.unregister(); } catch (_) {}
+}
+const moved = () => fetch(self.registration.scope, {redirect: 'manual', cache: 'no-store'}).then(r => r.type === 'opaqueredirect').catch(() => false);
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // Sleeper, fonts: straight to network
@@ -19,13 +28,14 @@ self.addEventListener('fetch', e => {
   if (url.pathname.includes('/fonts/')) { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(n => { if (n.ok) { const c = n.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return n; }))); return; }
   // ask the server whether it changed (a small 304 when it hasn't) instead of downloading it again every time
   const fresh = e.request.mode === 'navigate'
-    ? fetch(url.href, {cache: 'no-cache', credentials: 'same-origin'})
+    ? fetch(url.href, {cache: 'no-cache', credentials: 'same-origin', redirect: 'manual'})
     : fetch(e.request.url, {cache: 'no-cache'});
   const key = e.request.mode === 'navigate' ? './index.html' : e.request;
   // saved copies are labelled so the app can say it is showing older projections
   const label = r => { if (!r) return r; const h = new Headers(r.headers); h.set('X-Fumble-Saved', '1'); return new Response(r.body, {status: r.status, statusText: r.statusText, headers: h}); };
   const saved = () => caches.match(key, {ignoreSearch: true}).then(r => r ? label(r) : caches.match('./index.html'));
   e.respondWith(fresh.then(r => {
+    if (r.type === 'opaqueredirect') { e.waitUntil(retire()); return r; }   // moved: the browser follows the redirect
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); return r; }
     // a server error (5xx) falls back to the saved copy when there is one; 404s pass through
     return r.status >= 500 ? saved().then(c => c || r) : r;
@@ -37,7 +47,7 @@ self.addEventListener('push', e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (_) { m = {body: e.data ? e.data.text() : ''}; }
   e.waitUntil(self.registration.showNotification(m.title || 'fumble', {
     body: m.body || '', tag: m.tag || 'fumble', renotify: true, icon: './icons/icon-192.png', badge: './icons/icon-192.png',
-    data: {url: m.url || './#week'}, requireInteraction: !!m.urgent}));
+    data: {url: m.url || './#week'}, requireInteraction: !!m.urgent}).then(() => moved()).then(gone => gone && retire()));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
