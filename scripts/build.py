@@ -37,6 +37,8 @@ sw = """<script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+// Android and desktop browsers offer to install fumble once; keep the offer so the app's Install button can use it
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; document.dispatchEvent(new Event('fumble-installable')); });
 </script>
 """
 # The app template starts with its <title>, font links and <style>; those belong in <head>.

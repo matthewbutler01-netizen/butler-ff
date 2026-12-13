@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "fumble",
   "short_name": "fumble",
   "description": "Weekly NFL fantasy rankings, start/sit, trades, waivers and mock drafts. No betting data.",
@@ -7,14 +8,63 @@
   "display": "standalone",
   "background_color": "#EEF2EE",
   "theme_color": "#1D5A39",
+  "categories": [
+    "sports",
+    "entertainment"
+  ],
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/phone-week.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Your week: matchup, win chance and the moves to make"
+    },
+    {
+      "src": "screenshots/phone-startsit.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Start / Sit: your best lineup, checked against your league"
+    },
+    {
+      "src": "screenshots/desktop-week.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "fumble on a computer"
+    }
   ],
   "shortcuts": [
-    {"name": "Start / Sit", "url": "./#startsit"},
-    {"name": "Waiver Wire", "url": "./#waivers"},
-    {"name": "Trade Analyzer", "url": "./#trade"}
+    {
+      "name": "Start / Sit",
+      "url": "./#startsit"
+    },
+    {
+      "name": "Waiver Wire",
+      "url": "./#waivers"
+    },
+    {
+      "name": "Trade Analyzer",
+      "url": "./#trade"
+    }
   ]
 }

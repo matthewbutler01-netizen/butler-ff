@@ -393,6 +393,10 @@ a.brand{color:inherit;text-decoration:none}
 .w-end{margin:28px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
 .w-end a{color:var(--accent);font-weight:600}
 @media (max-width:640px){ .w-hero h1{font-size:34px} .w-hero .lede{font-size:15px} }
+/* install */
+.ios-steps{margin:12px 0;padding-left:20px;display:grid;gap:12px;font-size:14px}
+.ios-steps b{display:inline}
+.ios-ico{display:inline-grid;place-items:center;vertical-align:-4px;color:var(--accent)}
 /* your leagues */
 .lg-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
 .lg-row{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:4px}
@@ -547,7 +551,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
   <section class="view" id="v-startsit" hidden>
     <div class="head"><div>
       <h1>Start / Sit</h1>
-      <p class="lede">Your best lineup for <span class="wkN">this week</span>, built from the consensus of fumble, Sleeper and ESPN projections, checked against the lineup you have set in Sleeper. Any decision can be opened below and judged every way: projections, recent form, usage, matchup, past games against this opponent, home and road splits, and last season.</p>
+      <p class="lede">Your best lineup for <span class="wkN">this week</span>, built from the consensus of fumble, Sleeper and ESPN projections, checked against the lineup you have set in your league. Any decision can be opened below and judged every way: projections, recent form, usage, matchup, past games against this opponent, home and road splits, and last season.</p>
     </div></div>
     <div class="panel" id="lineupPanel">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="h3" style="margin:0;flex:1">Your <span class="wkN">this week</span> lineup</h2><span id="lineupLeague"></span><span id="lineupStatus" class="small muted"></span></div>
@@ -649,6 +653,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 <div class="scrim" id="setScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="setH">
   <div class="dh"><h2 id="setH" style="flex:1">League settings</h2><button class="x" id="closeSettings" aria-label="Close">✕</button></div>
   <p class="note">Every ranking, value and recommendation recalculates from these. Saved in this browser only.</p>
+  <div id="instSet"></div>
   <div id="pushSet"></div>
   <h3 style="margin-top:14px">Scoring</h3>
   <div class="fields" style="margin-top:8px">
@@ -688,6 +693,16 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
   <div class="dh"><h2 id="slH" style="flex:1">Import from Sleeper</h2><button class="btn alt sm" id="openEspn2">On ESPN?</button><button class="btn alt sm yh-only" id="openYahoo3" hidden>Yahoo?</button><button class="x" id="closeSleeper" aria-label="Close">✕</button></div>
   <p class="note">Brings in your roster, every team's roster in the league (so the waiver wire shows who's really available) and, if you like, your league's scoring and lineup settings. Sleeper's league pages are public, so no sign-in is needed. Saved in this browser only.</p>
   <div id="slBody"></div>
+</div></div>
+
+<div class="scrim" id="iosScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="iosH">
+  <div class="dh"><h2 id="iosH" style="flex:1">Install fumble on your iPhone</h2><button class="x" id="closeIos" aria-label="Close">✕</button></div>
+  <ol class="ios-steps">
+    <li><b>Tap the Share button</b> <span class="ios-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>: at the bottom of Safari (or the top on iPad).</li>
+    <li><b>Scroll down and tap Add to Home Screen.</b> If you don't see it, tap Edit Actions at the bottom of that list to add it.</li>
+    <li><b>Tap Add.</b> fumble appears on your Home Screen. Open it from there: it runs full screen, works offline, and can send phone alerts.</li>
+  </ol>
+  <p class="note">In Chrome on iPhone, the Share button is at the right end of the address bar.</p>
 </div></div>
 
 <div class="scrim" id="lgScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="lgH">
@@ -2374,7 +2389,7 @@ function renderWeek(fromLive){
       return {isMine, html: `<div class="sbm${isMine?' mine':''}">${row(a, A, pa)}${row(b, B, 1-pa)}<div class="wpb" title="Win chance"><i style="width:${Math.round(pa*100)}%"></i></div></div>`};
     }).sort((x, y) => y.isMine - x.isMine);
     board = `<div class="sb">${cards.map(c=>c.html).join('')}</div>
-      <p class="note" style="margin-top:8px">Projections use the lineups each team has set in Sleeper and the consensus of fumble${CFG.outside?', Sleeper and ESPN':''}; players who are out or on bye count zero. ${anyLive?'Big numbers are live Sleeper scores. ':''}${league.median?'Your league also plays the league median each week. ':''}${league.direct?'<button class="btn alt sm" id="wkLive">Refresh scores</button>':''}</p>`;
+      <p class="note" style="margin-top:8px">Projections use the lineups each team has set in ${PLAT()} and the consensus of fumble${CFG.outside?', Sleeper and ESPN':''}; players who are out or on bye count zero. ${anyLive?`Big numbers are live ${PLAT()} scores. `:''}${league.median?'Your league also plays the league median each week. ':''}${league.direct || league.src==='espn' || league.src==='yahoo'?'<button class="btn alt sm" id="wkLive">Refresh scores</button>':''}</p>`;
   }
   // ----- NFL slate -----
   const games = M.games || [];
@@ -2733,6 +2748,42 @@ async function platWeek(w, expand){
   return null;
 }
 
+
+/* ---------- Install the app ----------
+   Android and desktop browsers hand fumble an install offer (kept by the page head as window.__bip); iPhones have none,
+   so the button there explains Share, then Add to Home Screen. Hidden once fumble runs as an installed app. */
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+const isIOSSafariLike = () => isIOS() && !/FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+function installState(){
+  if(isInstalled()) return 'installed';
+  if(window.__bip) return 'prompt';
+  if(isIOSSafariLike()) return 'ios';
+  return 'none';
+}
+async function installApp(){
+  const st = installState();
+  if(st==='ios'){ $('#iosScrim').hidden = false; return; }
+  if(st!=='prompt') return;
+  const e = window.__bip; window.__bip = null;
+  try{ e.prompt(); const r = await e.userChoice; if(r && r.outcome==='accepted') store.set('installInviteHidden', true); }catch(_){}
+  installRender(); renderView();
+}
+function installInvite(){
+  const st = installState();
+  if((st!=='prompt' && st!=='ios') || store.get('installInviteHidden', false)) return '';
+  return `<div class="panel push-invite"><span>${st==='ios' ? 'Put fumble on your Home Screen: it opens full screen, works offline, and can send injury alerts to your phone.' : 'Install fumble: its own icon, full screen, works offline.'}</span><button class="btn sm" id="installApp2">${st==='ios' ? 'Show me how' : 'Install'}</button><button class="btn alt sm" id="installNotNow">Not now</button></div>`;
+}
+function installRender(){
+  const st = installState();
+  document.querySelectorAll('.inst-only').forEach(el => el.hidden = !(st==='prompt' || st==='ios'));
+  const el = $('#instSet'); if(!el) return;
+  el.innerHTML = st==='prompt' || st==='ios' ? `<h3 style="margin-top:14px">Install the app</h3><p class="small" style="margin:6px 0 8px">${st==='ios' ? 'Add fumble to your Home Screen to open it like an app, use it offline and get phone alerts.' : 'Install fumble to give it its own icon and window, and open it offline.'}</p><button class="btn sm" id="installApp3">${st==='ios' ? 'Show me how' : 'Install fumble'}</button>` : '';
+}
+document.addEventListener('fumble-installable', () => { installRender(); if(view==='week' || view==='welcome') renderView(); });
+window.addEventListener('appinstalled', () => { window.__bip = null; store.set('installInviteHidden', true); installRender(); renderView();
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); el.innerHTML = '<span>fumble is installed. Open it from your Home Screen or apps list.</span><button class="btn sm">OK</button>';
+  el.querySelector('button').onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.remove(), 8000); });
+
 /* ---------- Welcome: the first page for people without a league ---------- */
 function renderWelcome(){
   const pl = p => `<button class="alink" data-alert-player="${esc(p.id)}">${esc(p.n)}</button>`;
@@ -2752,7 +2803,7 @@ function renderWelcome(){
     <div class="eyebrow">Week ${M.week}${M.weekDates?' · '+esc(M.weekDates):''}</div>
     <h1>Fantasy football calls you can check</h1>
     <p class="lede">fumble projects every player from public play-by-play data, refreshes every hour, and turns it into lineup, waiver and trade advice for your team. Every call shows its numbers.</p>
-    <div class="w-cta"><button class="btn" id="openSleeper5">Import your Sleeper league</button><button class="btn alt" id="openEspn3">Import from ESPN</button><button class="btn alt yh-only" id="openYahoo2" hidden>Import from Yahoo</button><a class="btn alt" href="#rankings">Look around first</a></div>
+    <div class="w-cta"><button class="btn alt inst-only" id="installApp" hidden>Install the app</button><button class="btn" id="openSleeper5">Import your Sleeper league</button><button class="btn alt" id="openEspn3">Import from ESPN</button><button class="btn alt yh-only" id="openYahoo2" hidden>Import from Yahoo</button><a class="btn alt" href="#rankings">Look around first</a></div>
     <p class="small muted" style="margin:10px 0 0">Sleeper needs only your username and ESPN only your league link: no password, nothing to install, and your league stays on this device.</p>
   </section>
 
@@ -2925,7 +2976,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-alert-player],[data-alert-seen]'); if(!t) return;
   if(t.dataset.alertPlayer){ openPlayer(t.dataset.alertPlayer); return; }
   const all = store.get(ALERT_KEY, {}), cur = alertState(); all[cur.key] = cur; store.set(ALERT_KEY, all);
-  document.querySelectorAll('.alertsHost').forEach(el => el.innerHTML = view==='week' ? pushInvite() : ''); alertsBadge();
+  document.querySelectorAll('.alertsHost').forEach(el => el.innerHTML = view==='week' ? (installInvite() || pushInvite()) : ''); alertsBadge();
 });
 
 function renderView(){
@@ -2941,7 +2992,8 @@ function renderView(){
   if(view==='draft'){ if(dtView==='mock') renderDraft(); else renderCheat(); }
   try{
     const host = document.querySelector(`.alertsHost[data-for="${view}"]`);
-    if(host) host.innerHTML = alertsPanel() + (view==='week' ? pushInvite() : '');
+    if(host) host.innerHTML = alertsPanel() + (view==='week' ? (installInvite() || pushInvite()) : '');
+    installRender();
     alertsBadge(); pushSync();
   }catch(e){}
 }
@@ -3014,11 +3066,14 @@ document.addEventListener('click', e => {
     case 'dStart': case 'dAgain': newDraft(); break;
     case 'dToMine': roster = DR.team[DR.me].map(p=>p.id); store.set('roster',roster); location.hash='startsit'; show('startsit'); break;
     case 'dSearchGo': { const id = BYLABEL[$('#dSearch').value]; if(id && !DR.taken.has(id)){ doPick(BY[id]); advance(); } break; }
-    case 'openSettings': fillSettings(); PS.msg=''; pushRender(); $('#setScrim').hidden=false; break;
+    case 'openSettings': fillSettings(); PS.msg=''; pushRender(); installRender(); $('#setScrim').hidden=false; break;
     case 'pushOn': case 'pushOn2': pushOn(); break;
     case 'pushOff': pushOff(); break;
     case 'pushTest': pushTest(); break;
     case 'pushNotNow': store.set('pushInviteHidden', true); renderView(); break;
+    case 'installApp': case 'installApp2': case 'installApp3': installApp(); break;
+    case 'installNotNow': store.set('installInviteHidden', true); renderView(); break;
+    case 'closeIos': $('#iosScrim').hidden=true; break;
     case 'closeSettings': $('#setScrim').hidden=true; break;
     case 'saveSettings': {
       const n = (id,d)=>{ const v=parseFloat($(id).value); return isFinite(v)?v:d; };
@@ -3030,7 +3085,7 @@ document.addEventListener('click', e => {
   }
 });
 ['#scrim','#setScrim','#slScrim','#credScrim'].forEach(id => $(id).addEventListener('click', e => { if(e.target===e.currentTarget) e.currentTarget.hidden = true; }));
-document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#scrim').hidden=true; $('#setScrim').hidden=true; $('#slScrim').hidden=true; $('#esScrim').hidden=true; $('#yhScrim').hidden=true; $('#lgScrim').hidden=true; $('#credScrim').hidden=true; } if(e.key==='Enter'){
+document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#scrim').hidden=true; $('#setScrim').hidden=true; $('#slScrim').hidden=true; $('#esScrim').hidden=true; $('#yhScrim').hidden=true; $('#lgScrim').hidden=true; $('#iosScrim').hidden=true; $('#credScrim').hidden=true; } if(e.key==='Enter'){
   const map = {ssInput:'ssAdd', myInput:'myAdd', tgIn:null, ttIn:null, dSearch:'dSearchGo', slLid:'slLidGo', slUser:'slFind'}; const id = e.target.id;
   if(id==='tgIn'||id==='ttIn'){ addTrade(id==='tgIn'?'give':'get', BYLABEL[e.target.value]); e.target.value=''; }
   else if(map[id]) $('#'+map[id]).click(); } });
