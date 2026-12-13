@@ -95,6 +95,16 @@ jobs:
           npx -y wrangler@4 deploy 2>&1 | tee /tmp/deploy.txt
           # optional secrets for the service, copied from GitHub's repository secrets when they exist
           put(){ v=$(printf '%s' "$2" | tr -d '[:space:]'); if [ -n "$v" ]; then printf '%s' "$v" | npx -y wrangler@4 secret put "$1" >/dev/null && echo "Set $1"; else echo "No $3 secret: skipping $1"; fi; }
+          # check the token with GitHub now (by starting one site update) rather than finding out at :17
+          tok=$(printf '%s' "$GH_DISPATCH_TOKEN" | tr -d '[:space:]')
+          if [ -n "$tok" ]; then
+            echo "::add-mask::$tok"
+            kind=$(case "$tok" in github_pat_*) echo fine-grained;; ghp_*) echo classic;; *) echo "not a GitHub token (${#tok} characters)";; esac)
+            code=$(curl -s -o /tmp/gh.txt -w '%{http_code}' -X POST -H "Authorization: Bearer $tok" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${{ github.repository }}/actions/workflows/update.yml/dispatches" -d '{"ref":"main"}')
+            if [ "$code" = "204" ]; then echo "GH_DISPATCH_TOKEN works ($kind): started a site update"
+            else echo "::error::GH_DISPATCH_TOKEN ($kind) was refused by GitHub: HTTP $code $(jq -r '.message // empty' /tmp/gh.txt). It needs access to this repository with Actions: Read and write."; fi
+          fi
           put GH_TOKEN "$GH_DISPATCH_TOKEN" GH_DISPATCH_TOKEN
           put YAHOO_CLIENT_ID "$YAHOO_CLIENT_ID" YAHOO_CLIENT_ID
           put YAHOO_CLIENT_SECRET "$YAHOO_CLIENT_SECRET" YAHOO_CLIENT_SECRET
