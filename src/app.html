@@ -38,6 +38,7 @@ main:focus{outline:none}
 tr.p:focus-visible td{background:var(--sunk)}
 tr.p:focus-visible{outline-offset:-2px}
 .num{font-family:var(--font-data);font-variant-numeric:tabular-nums}
+.only-sm{display:none}
 
 /* header */
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--accent);color:var(--accent-ink)}
@@ -392,6 +393,13 @@ a.brand{color:inherit;text-decoration:none}
 .w-end{margin:28px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
 .w-end a{color:var(--accent);font-weight:600}
 @media (max-width:640px){ .w-hero h1{font-size:34px} .w-hero .lede{font-size:15px} }
+/* your leagues */
+.lg-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.lg-row{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:4px}
+.lg-row.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.lg-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lg-st.ok{color:var(--good)} .lg-st.off{color:var(--warn);font-weight:600}
+.lg-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 /* phone alerts invitation */
 .push-invite{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:13.5px}
 .push-invite > span{flex:1;min-width:220px}
@@ -461,6 +469,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
   h1{font-size:28px}
   .brand{font-size:24px}
   .hide-sm{display:none}
+  .only-sm{display:inline}
   .search{width:100%}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
@@ -476,7 +485,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
       <div class="seg" role="group" aria-label="Scoring">
         <button data-fmt="ppr">PPR</button><button data-fmt="half">Half</button><button data-fmt="std">Std</button>
       </div>
-      <button class="ghost" id="openSettings">League settings</button>
+      <button class="ghost" id="openLeagues">Leagues</button><button class="ghost" id="openSettings" aria-label="League settings"><span class="hide-sm">League settings</span><span class="only-sm">Settings</span></button>
     </div>
     <nav class="tabs" aria-label="Main">
       <a href="#week" data-v="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Week</span></a>
@@ -679,6 +688,12 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
   <div class="dh"><h2 id="slH" style="flex:1">Import from Sleeper</h2><button class="btn alt sm" id="openEspn2">On ESPN?</button><button class="btn alt sm yh-only" id="openYahoo3" hidden>Yahoo?</button><button class="x" id="closeSleeper" aria-label="Close">✕</button></div>
   <p class="note">Brings in your roster, every team's roster in the league (so the waiver wire shows who's really available) and, if you like, your league's scoring and lineup settings. Sleeper's league pages are public, so no sign-in is needed. Saved in this browser only.</p>
   <div id="slBody"></div>
+</div></div>
+
+<div class="scrim" id="lgScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="lgH">
+  <div class="dh"><h2 id="lgH" style="flex:1">Your leagues</h2><button class="x" id="closeLeagues" aria-label="Close">✕</button></div>
+  <p class="note">Every league you've brought into fumble on this device. Sleeper and Yahoo sign-ins cover all of that site's leagues; ESPN leagues are public, so they need none.</p>
+  <div id="lgBody"></div>
 </div></div>
 
 <div class="scrim" id="yhScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="yhH">
@@ -2244,7 +2259,7 @@ function renderLeagueBar(){
   if(!league){ el.innerHTML=''; return; }
   const when = new Date(league.at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
   const n = Object.keys(LEAGUES).length;
-  el.innerHTML = `<div class="leaguebar"><span class="tag BYE" style="margin:0">${PLAT()}</span>${n>1 ? leagueSelect() : `<span><b>${esc(league.name)}</b></span>`}<span class="muted">synced ${esc(when)}</span>${league.src==='espn' ? '<button class="btn alt sm" id="esRefresh">Refresh</button>' : league.src==='yahoo' ? '<button class="btn alt sm" id="yhRefresh">Refresh</button>' : league.direct && slDirect ? '<button class="btn alt sm" id="slRefresh">Refresh</button>' : '<button class="btn alt sm" id="openSleeper2">Re-import</button>'}<button class="btn alt sm" id="slAddLeague">Add a league</button><button class="btn alt sm" id="slForget">Remove</button></div>`;
+  el.innerHTML = `<div class="leaguebar"><span class="tag BYE" style="margin:0">${PLAT()}</span>${n>1 ? leagueSelect() : `<span><b>${esc(league.name)}</b></span>`}<span class="muted">synced ${esc(when)}</span>${league.src==='espn' ? '<button class="btn alt sm" id="esRefresh">Refresh</button>' : league.src==='yahoo' ? '<button class="btn alt sm" id="yhRefresh">Refresh</button>' : league.direct && slDirect ? '<button class="btn alt sm" id="slRefresh">Refresh</button>' : '<button class="btn alt sm" id="openSleeper2">Re-import</button>'}<button class="btn alt sm" id="openLeagues2">Your leagues</button></div>`;
 }
 function openSleeper(){ SL.msg=''; SL.msgKind=''; slRender(); $('#slScrim').hidden=false; }
 slProbe.then(d => { if(d){ renderLeagueBar(); if(view==='waivers') loadTrending(); } });
@@ -2583,6 +2598,73 @@ function yhSignIn(){ location.href = PUSH.replace(/\/$/,'') + '/yahoo/start?retu
 async function yhSignOut(){ try{ await fetch(PUSH.replace(/\/$/,'') + '/yahoo/forget', {method:'POST', headers:{authorization:'Bearer '+yhSid()}}); }catch(e){} store.set('yhSid',''); YH.leagues = null; YH.msg = 'Signed out of Yahoo.'; YH.kind=''; yhRender(); }
 document.addEventListener('click', e => { const t = e.target.closest('[data-yhleague]'); if(!t || YH.busy) return; yhImport(t.dataset.yhleague); });
 
+
+/* ---------- Your leagues: every imported league, with sign-in status and controls ---------- */
+const lgSrc = L => L.src==='espn' ? 'espn' : L.src==='yahoo' ? 'yahoo' : 'sleeper';
+const SRC_NAME = {sleeper:'Sleeper', espn:'ESPN', yahoo:'Yahoo'};
+function lgSignedIn(src){ return src==='yahoo' ? !!yhSid() : src==='sleeper' ? !!store.get('slUserId','') : true; }
+function removeLeague(id){
+  delete LEAGUES[id]; store.set('leagues', LEAGUES);
+  if(league && league.id===id){ const next = Object.keys(LEAGUES)[0];
+    if(next) switchLeague(next); else { league=null; store.set('league',null); store.set('activeLeague',null); renderAll(); } }
+}
+function lgRefresh(){
+  if(!league) return;
+  const src = lgSrc(league);
+  if(src==='yahoo') yhImport(league.id, false, true);
+  else if(src==='espn') esImport(league.id, league.myRid, false, true);
+  else if(slDirect) slImportLeague(league.id, true);
+  else openSleeper();
+}
+function lgSignIn(src){
+  $('#lgScrim').hidden = true;
+  if(src==='yahoo'){ if(PUSH) yhSignIn(); return; }
+  openSleeper();
+}
+async function lgSignOut(src){
+  if(src==='yahoo') await yhSignOut();
+  if(src==='sleeper'){ store.set('slUserId',''); store.set('slUser',''); if(typeof SLD==='object'){ SLD.user=null; SLD.leagues=[]; } }
+  lgRender();
+}
+function lgRender(){
+  const b = $('#lgBody'); if(!b) return;
+  const ids = Object.keys(LEAGUES);
+  if(league && !LEAGUES[league.id]) ids.unshift(league.id);
+  if(league) ids.sort((a,b) => (b===league.id) - (a===league.id));   // current league first
+  const rows = ids.map(id => {
+    const L = (LEAGUES[id] && LEAGUES[id].league) || league, src = lgSrc(L), cur = league && league.id===id, on = lgSignedIn(src);
+    const when = L.at ? new Date(L.at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
+    const rec = L.record ? ` · ${L.record.w}-${L.record.l}${L.record.t?'-'+L.record.t:''}` : '';
+    const status = src==='espn' ? 'Public league, no sign-in needed'
+      : on ? (src==='sleeper' ? `Signed in to Sleeper${store.get('slUser','') ? ' as '+esc(store.get('slUser','')) : ''}` : 'Signed in to Yahoo')
+      : `Signed out of ${SRC_NAME[src]}: sign in to keep it updated`;
+    const btn = (id2, label, cls='alt') => `<button class="btn ${cls} sm" ${id2}>${label}</button>`;
+    const acts = [
+      cur ? '' : btn(`data-lg-switch="${esc(id)}"`, 'Switch to it', ''),
+      cur && on ? btn('data-lg-refresh="1"', 'Refresh') : '',
+      src==='espn' ? '' : on ? btn(`data-lg-out="${src}" aria-label="Sign out of ${SRC_NAME[src]} (all your ${SRC_NAME[src]} leagues)"`, `Sign out of ${SRC_NAME[src]}`) : btn(`data-lg-in="${src}"`, `Sign in to ${SRC_NAME[src]}`, ''),
+      btn(`data-lg-remove="${esc(id)}" aria-label="Remove ${esc(L.name||'league')} from fumble"`, 'Remove')
+    ].join('');
+    return `<li class="lg-row${cur?' cur':''}"><div class="lg-top"><span class="tag BYE" style="margin:0">${SRC_NAME[src]}</span><b>${esc(L.name||'League')}</b>${cur?'<span class="exnote">Current</span>':''}</div>
+      <div class="small muted">${esc(L.team||'')}${rec}${when?' · synced '+esc(when):''}</div>
+      <div class="small lg-st ${on?'ok':'off'}">${status}</div><div class="lg-acts">${acts}</div></li>`;
+  }).join('');
+  const addY = PUSH && YH.ready ? '<button class="btn alt sm" id="openYahoo4">Yahoo</button>' : '';
+  b.innerHTML = `${ids.length ? `<ul class="lg-list">${rows}</ul>` : '<div class="empty">No leagues yet.</div>'}
+    <div class="step" style="margin-top:14px"><h3>Add a league</h3><div class="lg-acts"><button class="btn sm" id="openSleeper7">Sleeper</button><button class="btn alt sm" id="openEspn5">ESPN</button>${addY}</div></div>`;
+}
+function openLeagues(){ lgRender(); $('#lgScrim').hidden = false; }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-lg-switch],[data-lg-refresh],[data-lg-in],[data-lg-out],[data-lg-remove]'); if(!t) return;
+  if(t.dataset.lgSwitch){ switchLeague(t.dataset.lgSwitch); lgRender(); }
+  else if(t.dataset.lgRefresh){ lgRefresh(); setTimeout(lgRender, 1500); }
+  else if(t.dataset.lgIn) lgSignIn(t.dataset.lgIn);
+  else if(t.dataset.lgOut) lgSignOut(t.dataset.lgOut);
+  else if(t.dataset.lgRemove){ const L = (LEAGUES[t.dataset.lgRemove]||{}).league || league;
+    if(t.dataset.confirm){ removeLeague(t.dataset.lgRemove); lgRender(); }
+    else { t.dataset.confirm = '1'; t.textContent = `Remove ${L && L.name ? '“'+L.name+'”' : 'it'}?`; t.classList.remove('alt'); setTimeout(() => { if(t.isConnected){ delete t.dataset.confirm; t.textContent = 'Remove'; t.classList.add('alt'); } }, 4000); } }
+});
+
 /* ---------- Welcome: the first page for people without a league ---------- */
 function renderWelcome(){
   const pl = p => `<button class="alink" data-alert-player="${esc(p.id)}">${esc(p.n)}</button>`;
@@ -2828,7 +2910,7 @@ document.addEventListener('click', e => {
     case 'ssAdd': addSS(BYLABEL[$('#ssInput').value]); $('#ssInput').value=''; break;
     case 'ssClear': ss=[]; ssExample=false; setAuto(false); store.set('ss',ss); renderSS(); break;
     case 'ssBack': setAuto(true); renderSS(); break;
-    case 'openSleeper3': case 'openSleeper4': case 'openSleeper5': case 'openSleeper6': openSleeper(); break;
+    case 'openSleeper3': case 'openSleeper4': case 'openSleeper5': case 'openSleeper6': case 'openSleeper7': $('#lgScrim').hidden=true; openSleeper(); break;
     case 'wkLive': case 'wkLive2': loadWeekLive(true); break;
     case 'openCredits': $('#credScrim').hidden = false; break;
     case 'closeCredits': $('#credScrim').hidden = true; break;
@@ -2839,10 +2921,12 @@ document.addEventListener('click', e => {
     case 'myAdd': { const id = BYLABEL[$('#myInput').value]; if(id && !isMine(id)) toggleMine(id); $('#myInput').value=''; break; }
     case 'openSleeper': openSleeper(); break;
     case 'closeSleeper': $('#slScrim').hidden=true; break;
-    case 'openEspn': case 'openEspn2': case 'openEspn3': case 'openEspn4': $('#slScrim').hidden=true; openEspn(); break;
+    case 'openEspn': case 'openEspn2': case 'openEspn3': case 'openEspn4': case 'openEspn5': $('#slScrim').hidden=true; $('#lgScrim').hidden=true; openEspn(); break;
     case 'closeEspn': $('#esScrim').hidden=true; break;
-    case 'openYahoo': case 'openYahoo2': case 'openYahoo3': $('#slScrim').hidden=true; openYahoo(); break;
+    case 'openYahoo': case 'openYahoo2': case 'openYahoo3': case 'openYahoo4': $('#slScrim').hidden=true; $('#lgScrim').hidden=true; openYahoo(); break;
     case 'closeYahoo': $('#yhScrim').hidden=true; break;
+    case 'openLeagues': case 'openLeagues2': openLeagues(); break;
+    case 'closeLeagues': $('#lgScrim').hidden=true; break;
     case 'yhSignIn': yhSignIn(); break;
     case 'yhSignOut': yhSignOut(); break;
     case 'yhRefresh': yhImport(league.id, false, true); break;
@@ -2878,7 +2962,7 @@ document.addEventListener('click', e => {
   }
 });
 ['#scrim','#setScrim','#slScrim','#credScrim'].forEach(id => $(id).addEventListener('click', e => { if(e.target===e.currentTarget) e.currentTarget.hidden = true; }));
-document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#scrim').hidden=true; $('#setScrim').hidden=true; $('#slScrim').hidden=true; $('#esScrim').hidden=true; $('#yhScrim').hidden=true; $('#credScrim').hidden=true; } if(e.key==='Enter'){
+document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#scrim').hidden=true; $('#setScrim').hidden=true; $('#slScrim').hidden=true; $('#esScrim').hidden=true; $('#yhScrim').hidden=true; $('#lgScrim').hidden=true; $('#credScrim').hidden=true; } if(e.key==='Enter'){
   const map = {ssInput:'ssAdd', myInput:'myAdd', tgIn:null, ttIn:null, dSearch:'dSearchGo', slLid:'slLidGo', slUser:'slFind'}; const id = e.target.id;
   if(id==='tgIn'||id==='ttIn'){ addTrade(id==='tgIn'?'give':'get', BYLABEL[e.target.value]); e.target.value=''; }
   else if(map[id]) $('#'+map[id]).click(); } });
@@ -2985,7 +3069,7 @@ async function checkForNewData(){
       el.innerHTML = `<span>New projections are ready.</span><button class="btn sm" data-reload="1">Reload</button>`; document.body.appendChild(el); }
   }catch(e){}
 }
-function syncLeague(){ if(league && league.src==='yahoo'){ if(Date.now()-league.at > 10*60000) yhImport(league.id, true); return; } if(league && league.src==='espn'){ if(Date.now()-league.at > 10*60000) esImport(league.id, league.myRid, true); return; } if(league && league.direct && slDirect && Date.now()-league.at > 60000) slImportLeague(league.id, true, true); }
+function syncLeague(){ if(league && league.src==='yahoo'){ if(Date.now()-league.at > 10*60000) yhImport(league.id, true); return; } if(league && league.src==='espn'){ if(Date.now()-league.at > 10*60000) esImport(league.id, league.myRid, true); return; } if(league && league.direct && slDirect && store.get('slUserId','') && Date.now()-league.at > 60000) slImportLeague(league.id, true, true); }
 slProbe.then(ok => { if(ok || (league && (league.src==='espn' || league.src==='yahoo'))) syncLeague(); });
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState!=='visible' || Date.now()-lastCheck < 60000) return;
