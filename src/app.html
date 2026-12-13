@@ -118,6 +118,12 @@ tr.tier td{padding:0;border-bottom:0;background:var(--bg)}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .note{font-size:12px;color:var(--muted);max-width:70ch}
+.legal{display:grid;gap:14px;max-width:78ch}
+.legal p,.legal li{line-height:1.55;margin:.55em 0 0}
+.legal ul{padding-left:1.2em;margin:.4em 0 0}
+.legal h3{margin-top:14px;font-size:14px}
+.legal .panel{scroll-margin-top:110px}
+.legal-toc{font-size:13px}
 .exnote{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--flag);color:var(--flag-ink);padding:2px 7px;border-radius:3px}
 .adder{display:flex;gap:6px;flex-wrap:wrap}
 .adder input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px}
@@ -643,6 +649,63 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
       <div class="panel"><div class="cheat" id="cheat"></div></div>
     </div>
   </section>
+  <!-- ABOUT & PRIVACY -->
+  <section class="view" id="v-about" hidden>
+    <div class="head"><div>
+      <h1>About &amp; Privacy</h1>
+      <p class="lede">Fourth &amp; Flex (4&amp;F) is a free, independent fantasy football helper. Here's what it keeps, what it doesn't, and the ground rules. Last updated December 13, 2026.</p>
+    </div></div>
+    <div class="legal">
+      <nav class="panel legal-toc" aria-label="On this page"><a href="#about">About</a> · <a href="#privacy">Privacy</a> · <a href="#terms">Terms of use</a> · <a href="#disclaimer">Disclaimer</a> · <a href="#contact">Contact</a></nav>
+
+      <div class="panel" id="lg-about"><h2 class="h3">About</h2>
+        <p>4&amp;F builds weekly projections, rankings and lineup advice from public NFL data and shows them alongside the fantasy leagues you choose to bring in from Sleeper, ESPN or Yahoo. It's free, has no ads and no accounts of its own.</p>
+      </div>
+
+      <div class="panel" id="lg-privacy"><h2 class="h3">Privacy</h2>
+        <p><b>The short version:</b> almost everything stays on your device. 4&amp;F has no ads, no analytics or tracking, no user accounts, and never sells or shares your data.</p>
+        <h3>Kept on your device</h3>
+        <p>Your imported leagues and rosters, league settings, saved players, which alerts you've seen and similar preferences are stored in your browser's local storage. They never leave your device unless you use one of the features below. Clearing this site's data in your browser removes them.</p>
+        <h3>Phone alerts (only if you turn them on)</h3>
+        <p>To send injury alerts, 4&amp;F's alert service (run on Cloudflare) keeps:</p>
+        <ul>
+          <li>the push address your browser or phone creates for this site, which lets the service deliver a notification but doesn't identify you by name, email or phone number;</li>
+          <li>the player IDs on your roster and in your lineup, the injury statuses you've already been told about, and your time zone (so alerts wait out quiet hours).</li>
+        </ul>
+        <p>Turning alerts off in Settings deletes this record. If your browser cancels the push address, the record is deleted the next time an alert can't be delivered.</p>
+        <h3>Yahoo leagues (only if you sign in)</h3>
+        <p>When you link Yahoo, Yahoo gives 4&amp;F permission to <b>read</b> your fantasy leagues; it can't change anything. The alert service stores the sign-in tokens Yahoo issues, tied to a random ID saved in your browser, and uses them only to load your leagues for you. Signing out of Yahoo in <i>Your leagues</i> deletes them; unused tokens expire after a year. You can also remove 4&amp;F's access from your Yahoo account settings at any time.</p>
+        <h3>Sleeper and ESPN</h3>
+        <p>These imports read public league pages directly from your browser. 4&amp;F doesn't store anything about them on a server. Weekly projections from Sleeper and ESPN are also loaded straight from those sites by your browser.</p>
+        <h3>Hosting and outside services</h3>
+        <p>The site is hosted on GitHub Pages and the alert service on Cloudflare. Like any web host, they may keep standard server logs (such as IP addresses) under their own privacy policies. When your browser talks to Sleeper, ESPN or Yahoo, those companies' privacy policies apply to that traffic.</p>
+        <h3>Children</h3>
+        <p>4&amp;F isn't directed at children under 13 and doesn't knowingly collect information from them.</p>
+        <h3>Changes</h3>
+        <p>If this policy changes, the "Last updated" date at the top changes with it.</p>
+      </div>
+
+      <div class="panel" id="lg-terms"><h2 class="h3">Terms of use</h2>
+        <p>By using 4&amp;F you agree to these terms.</p>
+        <ul>
+          <li><b>Provided as is.</b> 4&amp;F is a free fan project offered without warranties of any kind. It may change, pause or stop at any time, and data can be late, incomplete or wrong.</li>
+          <li><b>Your accounts.</b> You're responsible for the fantasy league accounts you connect and for following Sleeper's, ESPN's and Yahoo's own terms.</li>
+          <li><b>Fair use of the service.</b> Don't overload, attack, scrape or try to break the site or its alert service, or use it for anything unlawful.</li>
+          <li><b>Liability.</b> To the fullest extent the law allows, the creator of 4&amp;F isn't liable for any loss arising from using it, including fantasy results, missed lineup changes or alerts that arrive late or not at all.</li>
+        </ul>
+      </div>
+
+      <div class="panel" id="lg-disclaimer"><h2 class="h3">Disclaimer</h2>
+        <p>4&amp;F is an independent project and is <b>not affiliated with, endorsed by or sponsored by</b> the National Football League, its teams, Sleeper, ESPN or Yahoo. NFL and team names, and the names of those services, are trademarks of their respective owners and are used only to identify them.</p>
+        <p>Projections, rankings, values and recommendations are estimates for fun and planning. They aren't guarantees and aren't betting advice. 4&amp;F uses no betting lines, odds or sportsbook data.</p>
+        <p>Player data comes from <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a> and other open sources. <button class="btn alt sm" data-act="openCredits">See all data sources and credits</button></p>
+      </div>
+
+      <div class="panel" id="lg-contact"><h2 class="h3">Contact</h2>
+        <p>Questions about privacy, these terms or the app: <a href="https://github.com/matthewbutler01-netizen/butler-ff/issues" target="_blank" rel="noopener">open an issue on GitHub</a>.</p>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="wrap" id="foot"></footer>
@@ -672,6 +735,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
   <h3 style="margin-top:18px">Roster</h3>
   <div class="fields" style="margin-top:8px" id="slotFields"></div>
   <div style="margin-top:18px;display:flex;gap:8px"><button class="btn" id="saveSettings">Apply</button><button class="btn alt" id="resetSettings">Reset to default</button></div>
+  <p class="note" style="margin-top:16px"><a href="#privacy" data-close="settings">Privacy</a> · <a href="#terms" data-close="settings">Terms of use</a> · <a href="#about" data-close="settings">About 4&amp;F</a></p>
 </div></div>
 
 <div class="scrim" id="credScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="credH">
@@ -2422,7 +2486,7 @@ function renderWeek(fromLive){
 }
 
 /* ---------- routing / render ---------- */
-const VIEWS = ['welcome','week','league','tools','report','rankings','startsit','trade','waivers','draft'];
+const VIEWS = ['welcome','about','week','league','tools','report','rankings','startsit','trade','waivers','draft'];
 // which bottom/top tab each view lives under
 const TAB_OF = {week:'week', league:'league', report:'league', rankings:'rankings', tools:'tools', startsit:'tools', trade:'tools', waivers:'tools', draft:'tools'};
 let view = 'rankings';
@@ -2430,11 +2494,14 @@ const PLAT = () => league && league.src==='espn' ? 'ESPN' : league && league.src
 const homeView = () => league ? 'week' : roster.length ? 'rankings' : 'welcome';
 function show(v){
   if(v==='playbook' || v==='gameplan') v = 'week';  // old links and bookmarks
+  const LEGAL = {about:'', privacy:'lg-privacy', terms:'lg-terms', disclaimer:'lg-disclaimer', contact:'lg-contact', legal:''};
+  const anchor = LEGAL[v]; if(anchor!==undefined) v = 'about';
   view = VIEWS.includes(v)?v:homeView();
   VIEWS.forEach(x=> $('#v-'+x).hidden = x!==view);
   document.querySelectorAll('nav.tabs > a, nav.tabs > .navdd > a').forEach(a=>a.setAttribute('aria-current', a.dataset.v===TAB_OF[view]?'page':'false'));
   document.querySelectorAll('nav.tabs .ddmenu a').forEach(a=>a.setAttribute('aria-current', a.dataset.v===view?'page':'false'));
   renderView();
+  if(anchor!==undefined){ const el = anchor && document.getElementById(anchor); requestAnimationFrame(() => el ? el.scrollIntoView({block:'start'}) : window.scrollTo(0,0)); }
 }
 
 
@@ -3001,7 +3068,9 @@ function renderAll(){ recompute(); syncFmt(); renderView(); snapshot(); }
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
+  if(e.target.closest('a[data-close="settings"]')) $('#setScrim').hidden = true;
   const t = e.target.closest('button,tr.p,a[data-v]'); if(!t) return;
+  if(t.dataset.act==='openCredits'){ $('#credScrim').hidden = false; return; }
   if(t.dataset.star){ e.stopPropagation(); toggleMine(t.dataset.star); return; }
   if(t.dataset.hide){ e.stopPropagation(); hidden.push(t.dataset.hide); store.set('hidden',hidden); renderWaivers(); return; }
   if(t.matches('tr.p')){ if(t.dataset.rcw){ RC.week = +t.dataset.rcw; renderReport(); return; } openPlayer(t.dataset.id); return; }
@@ -3157,7 +3226,7 @@ document.querySelector('a.brand').addEventListener('click', e => { e.preventDefa
 $('#weekchip').textContent = `Week ${M.week}` + (M.weekDates ? ` · ${M.weekDates}` : '');
 $('#seasonTag').textContent = `NFL ${M.season}`;
 document.querySelectorAll('.wkN').forEach(el => el.textContent = `Week ${M.week}`);
-$('#foot').innerHTML = `Projections built ${esc(M.built)}${EMBED.charAt(0)==='{'?'':', checked for new data every hour and loaded fresh each time you open the app'}. Built from public play-by-play stats through Week ${M.lastWeek} (nflverse), depth charts as of ${esc(M.depthAsOf.slice(0,10))}, and Week ${M.injWeek} injury reports. Week ${M.week} practice reports start Wednesday, so check game-time decisions before kickoff. No betting lines, odds or sportsbook data are used anywhere in this app. <button class="btn alt sm" id="openCredits">Data sources and credits</button>`;
+$('#foot').innerHTML = `Projections built ${esc(M.built)}${EMBED.charAt(0)==='{'?'':', checked for new data every hour and loaded fresh each time you open the app'}. Built from public play-by-play stats through Week ${M.lastWeek} (nflverse), depth charts as of ${esc(M.depthAsOf.slice(0,10))}, and Week ${M.injWeek} injury reports. Week ${M.week} practice reports start Wednesday, so check game-time decisions before kickoff. No betting lines, odds or sportsbook data are used anywhere in this app. <button class="btn alt sm" id="openCredits">Data sources and credits</button> <a class="btn alt sm" href="#about">About &amp; Privacy</a> <a class="btn alt sm" href="#terms">Terms</a>`;
 if(!CFG.outside) document.querySelectorAll('.outsideOnly').forEach(el => el.hidden = true);
 fillSlots();
 recompute(); syncFmt();
