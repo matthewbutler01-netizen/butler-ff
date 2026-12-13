@@ -369,6 +369,29 @@ nav.tabs svg{display:none;width:22px;height:22px}
   .wk-big{font-size:46px}
 }
 
+
+/* welcome */
+a.brand{color:inherit;text-decoration:none}
+.w-hero{padding:18px 0 6px;max-width:720px}
+.w-hero h1{font-size:44px;margin-top:4px}
+.w-hero .lede{font-size:16px;margin-top:10px}
+.w-cta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.w-cta .btn{padding:10px 16px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.w-h2{font-size:20px;margin:28px 0 12px}
+.w-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.w-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.w-list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);min-width:0}
+.w-list li:last-child{border-bottom:0}
+.w-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-v{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.w-tools{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.w-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.w-how div{border-top:3px solid var(--accent);padding-top:10px}
+.w-how b{display:block;font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:16px;margin-bottom:4px}
+.w-how span{color:var(--muted);font-size:13.5px}
+.w-end{margin:28px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
+.w-end a{color:var(--accent);font-weight:600}
+@media (max-width:640px){ .w-hero h1{font-size:34px} .w-hero .lede{font-size:15px} }
 /* since you last checked */
 .alerts{margin-bottom:16px;border-left:4px solid var(--flag)}
 .al-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
@@ -444,7 +467,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 <header class="top">
   <div class="wrap">
     <div class="bar">
-      <div class="brand">fumble <small id="seasonTag">NFL</small></div>
+      <a class="brand" href="#" aria-label="fumble home">fumble <small id="seasonTag">NFL</small></a>
       <span class="weekchip" id="weekchip">This week</span>
       <span class="spacer"></span>
       <div class="seg" role="group" aria-label="Scoring">
@@ -475,6 +498,9 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 
 <main class="wrap" id="main" tabindex="-1">
   <!-- GAME PLAN -->
+  <!-- WELCOME: first page for people without a league or team -->
+  <section class="view" id="v-welcome" hidden><div id="welv"></div></section>
+
   <section class="view" id="v-week" hidden><div class="alertsHost" data-for="week"></div><div id="pb"></div></section>
 
   <!-- LEAGUE: every matchup and the NFL slate -->
@@ -2313,11 +2339,11 @@ function renderWeek(fromLive){
 }
 
 /* ---------- routing / render ---------- */
-const VIEWS = ['week','league','tools','report','rankings','startsit','trade','waivers','draft'];
+const VIEWS = ['welcome','week','league','tools','report','rankings','startsit','trade','waivers','draft'];
 // which bottom/top tab each view lives under
 const TAB_OF = {week:'week', league:'league', report:'league', rankings:'rankings', tools:'tools', startsit:'tools', trade:'tools', waivers:'tools', draft:'tools'};
 let view = 'rankings';
-const homeView = () => league ? 'week' : 'rankings';
+const homeView = () => league ? 'week' : roster.length ? 'rankings' : 'welcome';
 function show(v){
   if(v==='playbook' || v==='gameplan') v = 'week';  // old links and bookmarks
   view = VIEWS.includes(v)?v:homeView();
@@ -2325,6 +2351,49 @@ function show(v){
   document.querySelectorAll('nav.tabs > a, nav.tabs > .navdd > a').forEach(a=>a.setAttribute('aria-current', a.dataset.v===TAB_OF[view]?'page':'false'));
   document.querySelectorAll('nav.tabs .ddmenu a').forEach(a=>a.setAttribute('aria-current', a.dataset.v===view?'page':'false'));
   renderView();
+}
+
+
+/* ---------- Welcome: the first page for people without a league ---------- */
+function renderWelcome(){
+  const pl = p => `<button class="alink" data-alert-player="${esc(p.id)}">${esc(p.n)}</button>`;
+  const opp = p => p.opp ? `${p.home?'vs':'@'} ${esc(p.opp)}` : 'bye';
+  const top = ['QB','RB','WR','TE'].map(pos => ALL.filter(p=>p.p===pos && p.opp && !NOPLAY.includes(p.tag)).sort((a,b)=>b.wk-a.wk)[0]).filter(Boolean);
+  let ww = []; try{ ww = waiverList('ALL').slice(0,3); }catch(e){}
+  const rise = ALL.filter(p=>['RB','WR','TE'].includes(p.p) && p.src && p.src.tr>=2 && p.ros>5 && !NOPLAY.includes(p.tag)).sort((a,b)=>b.src.tr-a.src.tr).slice(0,3);
+  const row = (p, right) => `<li>${posTag(p)}<span class="w-n">${pl(p)} <span class="meta">${esc(p.t)} ${opp(p)}</span></span><span class="num w-v">${right}</span></li>`;
+  const tools = [['startsit','Start / Sit','Your best lineup each week, and any two players compared every way.'],
+    ['waivers','Waiver Wire','Free agents ranked by value and rising usage.'],
+    ['trade','Trade Analyzer','Rest-of-season value of any trade, rookie picks included.'],
+    ['rankings','Player rankings','This week, rest of season and dynasty, with tiers and ranges.'],
+    ['report','Report Card','How fumble’s advice would have done for your team, week by week.'],
+    ['draft','Draft Room','Mock drafts against bots and a tiered cheat sheet.']];
+  $('#welv').innerHTML = `
+  <section class="w-hero">
+    <div class="eyebrow">Week ${M.week}${M.weekDates?' · '+esc(M.weekDates):''}</div>
+    <h1>Fantasy football calls you can check</h1>
+    <p class="lede">fumble projects every player from public play-by-play data, refreshes every hour, and turns it into lineup, waiver and trade advice for your team. Every call shows its numbers.</p>
+    <div class="w-cta"><button class="btn" id="openSleeper5">Import your Sleeper league</button><a class="btn alt" href="#rankings">Look around first</a></div>
+    <p class="small muted" style="margin:10px 0 0">Import only needs your Sleeper username: no password, nothing to install, and your league stays on this device.</p>
+  </section>
+
+  <h2 class="w-h2">This week at a glance</h2>
+  <div class="w-grid">
+    <div class="panel"><h3>Top projected</h3><ul class="w-list">${top.map(p=>row(p, f1(p.wk)+' pts')).join('')}</ul></div>
+    <div class="panel"><h3>Best free-agent pickups</h3><ul class="w-list">${ww.map(p=>row(p, p.src&&p.src.tr>=2?'usage +'+f1(p.src.tr)+'/g':Math.round(p.ros)+' pts ROS')).join('') || '<li class="muted">Available once the week’s data loads.</li>'}</ul><p class="small muted" style="margin:8px 0 0">In a typical ${S.teams}-team league. Import yours for your real free agents.</p></div>
+    <div class="panel"><h3>Usage on the rise</h3><ul class="w-list">${rise.map(p=>row(p, '+'+f1(p.src.tr)+'/g')).join('') || '<li class="muted">No big jumps this week.</li>'}</ul><p class="small muted" style="margin:8px 0 0">Extra carries and targets per game over recent weeks.</p></div>
+  </div>
+
+  <h2 class="w-h2">What you can do</h2>
+  <div class="tools w-tools">${tools.map(([v,t,d]) => `<a class="tool" href="#${v}"><b>${t}</b><span>${d}</span></a>`).join('')}</div>
+
+  <h2 class="w-h2">How it works</h2>
+  <div class="w-how">
+    <div><b>Built from what happened on the field</b><span>Projections come from public play-by-play stats through Week ${M.lastWeek||M.week-1}, depth charts and the latest injury reports.</span></div>
+    <div><b>Fresh every hour</b><span>fumble checks for new data hourly and tells you what changed for your players since you last looked.</span></div>
+    <div><b>No betting data</b><span>No lines, odds or sportsbook numbers are used anywhere in fumble.</span></div>
+  </div>
+  <div class="w-cta w-end"><button class="btn" id="openSleeper6">Import your Sleeper league</button><span class="small muted">Not on Sleeper? Star players in <a href="#rankings">Players</a> to build your team by hand.</span></div>`;
 }
 
 /* ---------- Since you last checked: in-app alerts ----------
@@ -2404,6 +2473,7 @@ document.addEventListener('click', e => {
 
 function renderView(){
   if(view==='week') renderPlaybook();
+  if(view==='welcome') renderWelcome();
   if(view==='league') renderWeek();
   if(view==='tools') renderTools();
   if(view==='report') renderReport();
@@ -2451,7 +2521,7 @@ document.addEventListener('click', e => {
     case 'ssAdd': addSS(BYLABEL[$('#ssInput').value]); $('#ssInput').value=''; break;
     case 'ssClear': ss=[]; ssExample=false; setAuto(false); store.set('ss',ss); renderSS(); break;
     case 'ssBack': setAuto(true); renderSS(); break;
-    case 'openSleeper3': case 'openSleeper4': openSleeper(); break;
+    case 'openSleeper3': case 'openSleeper4': case 'openSleeper5': case 'openSleeper6': openSleeper(); break;
     case 'wkLive': case 'wkLive2': loadWeekLive(true); break;
     case 'openCredits': $('#credScrim').hidden = false; break;
     case 'closeCredits': $('#credScrim').hidden = true; break;
@@ -2497,6 +2567,7 @@ document.addEventListener('change', e => { if(e.target.classList && e.target.cla
 $('#wwN').addEventListener('change', e => { wwN = Math.max(0, +e.target.value||0); renderWaivers(); });
 $('#dTeams').addEventListener('change', fillSlots);
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+document.querySelector('a.brand').addEventListener('click', e => { e.preventDefault(); if(location.hash && location.hash!=='#') location.hash = ''; else show(''); window.scrollTo(0,0); });
 // keyboard access, applied to whatever each render draws: player rows open with Enter/Space, scrolling tables can be scrolled with the keyboard
 (() => {
   const pass = () => {
