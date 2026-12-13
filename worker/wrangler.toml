@@ -5,7 +5,7 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 [triggers]
-crons = ["47 * * * *"]   # every hour, 30 minutes after the site's hourly build
+crons = ["17 * * * *", "47 * * * *"]   # :17 starts the site update on GitHub; :47 checks the injury report it published
 
 [[kv_namespaces]]
 binding = "PUSH"

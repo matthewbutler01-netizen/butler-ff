@@ -120,6 +120,21 @@ async function run(env, force){
   return {built: inj.built, checked, sent, held, gone};
 }
 
+// ---------- reliable hourly site update ----------
+// GitHub's own schedule skips or delays most hourly runs, so the service starts the update itself at :17.
+// Needs GH_TOKEN: a fine-grained token for this repository with Actions read and write (deployed from GH_DISPATCH_TOKEN).
+const REPO = 'matthewbutler01-netizen/butler-ff';
+async function dispatch(env){
+  if (!env.GH_TOKEN) return {skipped: 'no GH_TOKEN'};
+  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/dispatches`, {method: 'POST',
+    headers: {authorization: 'Bearer ' + env.GH_TOKEN, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'fumble-push', 'content-type': 'application/json'},
+    body: JSON.stringify({ref: 'main'})});
+  const out = {at: Date.now(), status: r.status, ok: r.status === 204};
+  if (!out.ok) out.error = (await r.text()).slice(0, 200);
+  await env.PUSH.put('dispatch', JSON.stringify(out));
+  return out;
+}
+
 // ---------- HTTP ----------
 async function subscribe(env, body){
   const s = body && body.sub;
@@ -143,6 +158,11 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, {headers: cors(origin)});
     try {
       if (url.pathname === '/key') return json({key: (await vapid(env)).pub}, 200, origin);
+      if (url.pathname === '/status') {   // health check: no secrets, no subscriber data
+        const [d, r] = await Promise.all([env.PUSH.get('dispatch', 'json'), env.PUSH.get('last-run', 'json')]);
+        return json({hourlyUpdate: d ? {lastTriggered: new Date(d.at).toISOString(), ok: d.ok, status: d.status, error: d.error} : (env.GH_TOKEN ? 'not run yet' : 'no token'),
+          injuryCheck: r ? {lastFile: r.built, at: new Date(r.at).toISOString(), heldForMorning: r.held} : 'not run yet'}, 200, origin);
+      }
       if (req.method !== 'POST') return json({service: 'fumble push'}, 200, origin);
       const body = await req.json().catch(() => null);
       if (url.pathname === '/subscribe') { const [b, st] = await subscribe(env, body); return json(b, st, origin); }
@@ -156,6 +176,6 @@ export default {
       return json({error: 'not found'}, 404, origin);
     } catch (e) { return json({error: 'server'}, 500, origin); }
   },
-  async scheduled(ev, env, ctx){ ctx.waitUntil(run(env)); },
+  async scheduled(ev, env, ctx){ ctx.waitUntil(ev.cron === '17 * * * *' ? dispatch(env) : run(env)); },
 };
-export const _test = {encrypt, changesFor, message, b64u, unb64u, run, subscribe, vapidHeader};
+export const _test = {encrypt, changesFor, message, b64u, unb64u, run, subscribe, vapidHeader, dispatch};

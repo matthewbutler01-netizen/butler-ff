@@ -87,8 +87,17 @@ jobs:
       - name: Deploy
         if: env.MISSING != '1'
         working-directory: worker
+        env:
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+          YAHOO_CLIENT_ID: ${{ secrets.YAHOO_CLIENT_ID }}
+          YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
         run: |
           npx -y wrangler@4 deploy 2>&1 | tee /tmp/deploy.txt
+          # optional secrets for the service, copied from GitHub's repository secrets when they exist
+          put(){ v=$(printf '%s' "$2" | tr -d '[:space:]'); if [ -n "$v" ]; then printf '%s' "$v" | npx -y wrangler@4 secret put "$1" >/dev/null && echo "Set $1"; else echo "No $3 secret: skipping $1"; fi; }
+          put GH_TOKEN "$GH_DISPATCH_TOKEN" GH_DISPATCH_TOKEN
+          put YAHOO_CLIENT_ID "$YAHOO_CLIENT_ID" YAHOO_CLIENT_ID
+          put YAHOO_CLIENT_SECRET "$YAHOO_CLIENT_SECRET" YAHOO_CLIENT_SECRET
           url=$(grep -oE 'https://fumble-push\.[a-z0-9-]+\.workers\.dev' /tmp/deploy.txt | head -1)
           test -n "$url" || { echo "::error::Deployed, but no workers.dev address was printed"; exit 1; }
           echo "URL=$url" >> "$GITHUB_ENV"
