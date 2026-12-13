@@ -39,6 +39,7 @@ tr.p:focus-visible td{background:var(--sunk)}
 tr.p:focus-visible{outline-offset:-2px}
 .num{font-family:var(--font-data);font-variant-numeric:tabular-nums}
 .only-sm{display:none}
+.brand-route{width:40px;height:15px;align-self:center;margin-left:-4px;fill:none;stroke:var(--flag);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 /* header */
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--accent);color:var(--accent-ink)}
@@ -489,7 +490,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 <header class="top">
   <div class="wrap">
     <div class="bar">
-      <a class="brand" href="#" aria-label="Fourth & Flex home"><span class="hide-sm">Fourth &amp; Flex</span><span class="only-sm">4&amp;F</span> <small id="seasonTag">NFL</small></a>
+      <a class="brand" href="#" aria-label="Fourth & Flex home"><span class="hide-sm">Fourth &amp; Flex</span><span class="only-sm">4&amp;F</span><svg class="brand-route" viewBox="0 0 60 22" aria-hidden="true" focusable="false"><circle cx="5" cy="15" r="3.2"/><path d="M8.5 13.5 C 20 6, 32 19, 52 9"/><path d="M45 5.5 L53 8.5 L50.5 16.5"/></svg> <small id="seasonTag">NFL</small></a>
       <span class="weekchip" id="weekchip">This week</span>
       <span class="spacer"></span>
       <div class="seg" role="group" aria-label="Scoring">

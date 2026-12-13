@@ -1,6 +1,6 @@
 """Draw the app icons (Fourth & Flex, '4&F') from the site's own font.
 
-Same design as before: a green field with yard-line hash marks, the mark in white, a gold underline.
+The 'play call' design: a green field, 4&F in white over a gold chalkboard route (an O and an arrow) with an X defender.
 Writes public/icons/: icon-192/512 (rounded), icon-maskable-512 (full bleed, mark inside the safe zone),
 apple-touch-icon (180, full bleed; iOS rounds it), badge-96 (white silhouette for Android's status bar).
 Run: python3 scripts/make_icons.py   (needs Pillow and fonttools with brotli)
@@ -21,27 +21,43 @@ def font(px):
     buf = BytesIO(); tt.save(buf); buf.seek(0)
     return ImageFont.truetype(buf, px)
 
+def bez(p0, p1, p2, p3, n=48):
+    return [tuple((1-t)**3*a + 3*(1-t)**2*t*b + 3*(1-t)*t**2*c + t**3*d for a, b, c, d in zip(p0, p1, p2, p3)) for t in (i / n for i in range(n + 1))]
+
+def stroke(d, pts, w, fill):
+    d.line(pts, fill=fill, width=int(w), joint="curve")
+    for x, y in (pts[0], pts[-1]):                  # round caps
+        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=fill)
+
 def draw(size, rounded=False, scale=1.0, mono=False):
+    """The 'play call' mark: 4&F over a chalkboard route (an O running a gold arrow, an X defender).
+    Artwork is laid out on a 512-unit grid, then scaled into the icon."""
     S = 4 * size                                    # draw large, then shrink: smooth edges
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
+    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d, dl = ImageDraw.Draw(im), ImageDraw.Draw(layer)
     if not mono:
-        if rounded: d.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.19), fill=GREEN)
+        if rounded: d.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.22), fill=GREEN)
         else: d.rectangle([0, 0, S, S], fill=GREEN)
-    c, k = S / 2, S * scale                          # centre, and the size of the artwork
-    ink = WHITE
-    if not mono:                                     # yard-line hash marks above and below
-        for row in (-0.29, 0.29):
-            for i in range(5):
-                x = c + (i - 2) * k * 0.135
-                d.rectangle([x - k * 0.006, c + row * k - k * 0.035, x + k * 0.006, c + row * k + k * 0.035], fill=ink)
-    f = font(int(k * (0.40 if not mono else 0.52)))
+    k = S * scale / 512
+    P = lambda x, y: (S / 2 + (x - 256) * k, S / 2 + (y - 256) * k)
+    route = GOLD if not mono else WHITE
+    # the mark
+    f = font(int(210 * k))
     l, t, r, b = d.textbbox((0, 0), MARK, font=f)
-    w, h = r - l, b - t
-    y = c - h / 2 - t - (k * 0.035 if not mono else k * 0.06)
-    d.text((c - w / 2 - l, y), MARK, font=f, fill=ink)
-    bar_y = y + t + h + k * (0.045 if not mono else 0.05)
-    d.rectangle([c - w / 2, bar_y, c + w / 2, bar_y + k * (0.045 if not mono else 0.07)], fill=GOLD if not mono else ink)
+    cx, cy = P(256, 222 if not mono else 214)
+    d.text((cx - (r - l) / 2 - l, cy - (b - t) / 2 - t), MARK, font=f, fill=WHITE)
+    # the route: O, curve, arrowhead
+    w = (13 if not mono else 22) * k
+    ox, oy = P(118, 384); rr = 21 * k
+    d.ellipse([ox - rr, oy - rr, ox + rr, oy + rr], outline=route, width=int(w))
+    stroke(d, bez(P(141, 374), P(230, 322), P(330, 414), P(394, 350)), w, route)
+    stroke(d, [P(366, 342), P(398, 347), P(392, 378)], w, route)
+    if not mono:                                     # the X, half-strength white
+        for a, b2 in ((P(98, 106), P(134, 142)), (P(134, 106), P(98, 142))):
+            stroke(dl, [a, b2], 11 * k, (255, 255, 255, 255))
+        layer.putalpha(layer.getchannel("A").point(lambda v: v * 0.5))
+        im = Image.alpha_composite(im, layer)
     return im.resize((size, size), Image.LANCZOS)
 
 if __name__ == "__main__":
