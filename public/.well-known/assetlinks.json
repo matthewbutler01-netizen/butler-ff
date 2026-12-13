@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.fourthandflex.app",
+        "sha256_cert_fingerprints": ["72:62:D5:46:97:73:54:4C:34:12:4C:DB:A4:A4:09:B3:A0:CC:30:30:75:2D:88:79:E5:25:7F:2B:45:6F:96:45"]
+      }
+    }]

@@ -66,6 +66,7 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         with:
           path: site
+          include-hidden-files: true   # .well-known/assetlinks.json links the Android app to the site
 
   deploy:
     needs: build
