@@ -15,3 +15,7 @@ get "$NV/depth_charts/depth_charts_${SEASON}.csv"     depth_charts.csv
 get "$NV/players/players.csv"                          players.csv
 get "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv" games.csv
 get "https://raw.githubusercontent.com/dynastyprocess/data/master/files/db_playerids.csv" db_playerids.csv
+# Game-day statuses (Saturday downgrades, inactive lists): ESPN's public injury feed. Optional: if ESPN doesn't
+# answer, the build uses nflverse's weekly report alone.
+curl -fsSL --retry 2 --max-time 90 -o data/espn_injuries.json "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries" \
+  && echo "→ espn_injuries.json" || { echo "ESPN injury feed unavailable; using the weekly report only"; rm -f data/espn_injuries.json; }

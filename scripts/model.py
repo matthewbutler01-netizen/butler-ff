@@ -4,7 +4,7 @@ Usage: python3 -I model.py <data_dir> <out_json>
 The season defaults to the current NFL season (set SEASON to override). The projected week is the
 week after the last one whose games have all been played.
 """
-import sys, json, math, os, datetime
+import sys, json, math, os, re, datetime
 import numpy as np
 import pandas as pd
 
@@ -163,6 +163,46 @@ def prev_line(pid):
 INJ_WEEK = min(int(inj.week.max()), CUR_WEEK) if BT else int(inj.week.max())
 inj_last = inj[inj.week == INJ_WEEK].dropna(subset=["report_status"]) \
     .drop_duplicates("gsis_id", keep="last").set_index("gsis_id")[["report_status", "report_primary_injury"]].to_dict("index")
+
+# ---------- game-day inactives (ESPN) ----------
+# nflverse's weekly report stops at Friday's final statuses. Players ruled out after that (Saturday downgrades, and the
+# inactive lists published about 90 minutes before each kickoff) come from ESPN's public injury feed, which
+# scripts/fetch_data.sh saves when ESPN answers. Without it, the weekly report alone is used, as before.
+GAMEDAY_OUT = []
+_espn_inj = os.path.join(DATA, "espn_injuries.json")
+if BT is None and os.path.exists(_espn_inj):
+    try:
+        _cw = pd.read_csv(os.path.join(DATA, "db_playerids.csv"), low_memory=False)
+        _cw = _cw[_cw.espn_id.notna() & _cw.gsis_id.notna()]
+        _e2g = {str(int(float(e))): g for e, g in zip(_cw.espn_id, _cw.gsis_id)}
+        _now = pd.Timestamp.now(tz="UTC")
+        for _team in json.load(open(_espn_inj)).get("injuries", []):
+            for _it in _team.get("injuries", []):
+                _kind = str((_it.get("type") or {}).get("name") or "").upper()
+                if _it.get("status") != "Out" and _kind != "INJURY_STATUS_OUT":
+                    continue
+                try:
+                    if _now - pd.Timestamp(_it.get("date")).tz_convert("UTC") > pd.Timedelta(days=2):
+                        continue          # old news: the weekly report already covers it
+                except Exception:
+                    continue
+                _ath = _it.get("athlete") or {}
+                _blob = json.dumps(_ath.get("links", [])) + json.dumps(_ath.get("headshot", {}))
+                _m = re.search(r"/(?:id/|full/)(\d+)", _blob)
+                _eid = _m.group(1) if _m else (str(_ath.get("id")) if str(_ath.get("id", "")).isdigit() else None)
+                _gid = _e2g.get(_eid) if _eid else None
+                if not _gid:
+                    continue
+                _prev = inj_last.get(_gid, {})
+                if _prev.get("report_status") == "Out":
+                    continue
+                _why = _prev.get("report_primary_injury") if isinstance(_prev.get("report_primary_injury"), str) and _prev.get("report_primary_injury") else \
+                       str(((_it.get("details") or {}).get("type")) or "Inactive")
+                inj_last[_gid] = {"report_status": "Out", "report_primary_injury": _why}
+                GAMEDAY_OUT.append(f'{_ath.get("displayName", _gid)} ({_prev.get("report_status") or "no report"} -> Out)')
+        print(f"ESPN game-day statuses: {len(GAMEDAY_OUT)} newly out" + (": " + ", ".join(GAMEDAY_OUT) if GAMEDAY_OUT else ""))
+    except Exception as _e:
+        print("ESPN injury feed unreadable; using the weekly report only:", _e)
 
 snaps["key"] = snaps.player.str.lower().str.replace(r"[^a-z]", "", regex=True) + "|" + snaps.team
 snap_map = snaps.groupby("key").apply(lambda d: {int(r.week): round(float(r.offense_pct) * 100) for r in d.itertuples()},
