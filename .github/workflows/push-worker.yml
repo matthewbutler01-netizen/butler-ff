@@ -36,6 +36,14 @@ jobs:
           # tolerate a pasted dashboard address, spaces or a line break: keep just the 32-character account id
           id=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -oiE '[0-9a-f]{32}' | head -1 | tr 'A-F' 'a-f')
           if [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -z "$id" ]; then
+            v="$CLOUDFLARE_ACCOUNT_ID"
+            echo "What CLOUDFLARE_ACCOUNT_ID holds (shape only, never the value): ${#v} characters;" \
+              "spaces/line breaks: $(printf '%s' "$v" | grep -q '[[:space:]]' && echo yes || echo no);" \
+              "letters g-z: $(printf '%s' "$v" | grep -qi '[g-z]' && echo yes || echo no);" \
+              "@: $(printf '%s' "$v" | grep -q '@' && echo yes || echo no);" \
+              "slash: $(printf '%s' "$v" | grep -q '/' && echo yes || echo no);" \
+              "underscore or dash: $(printf '%s' "$v" | grep -q '[_-]' && echo yes || echo no);" \
+              "longest run of 0-9/a-f: $(printf '%s' "$v" | grep -oiE '[0-9a-f]+' | awk '{ if (length($0)>m) m=length($0) } END { print m+0 }')"
             echo "::error::CLOUDFLARE_ACCOUNT_ID doesn't contain a Cloudflare account id (32 letters and numbers, shown on the Workers & Pages overview page)."; exit 1
           fi
           [ -n "$id" ] && echo "CLOUDFLARE_ACCOUNT_ID=$id" >> "$GITHUB_ENV"
