@@ -131,6 +131,9 @@ async function dispatch(env){
     headers: {authorization: 'Bearer ' + env.GH_TOKEN, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'fumble-push', 'content-type': 'application/json'},
     body: JSON.stringify({ref: 'main'})});
   const out = {at: Date.now(), status: r.status, ok: r.status === 204};
+  // GitHub reports a fine-grained token's expiry on every reply ("2027-12-13 00:00:00 -0600"); keep it for /status
+  const exp = r.headers.get('github-authentication-token-expiration');
+  if (exp) { const t = Date.parse(exp.replace(' ', 'T').replace(/ ([+-]\d\d)(\d\d)$/, '$1:$2').replace(' UTC', 'Z')); if (!isNaN(t)) out.tokenExpires = t; }
   if (!out.ok) out.error = (await r.text()).slice(0, 200);
   await env.PUSH.put('dispatch', JSON.stringify(out));
   return out;
@@ -161,7 +164,8 @@ export default {
       if (url.pathname === '/key') return json({key: (await vapid(env)).pub}, 200, origin);
       if (url.pathname === '/status') {   // health check: no secrets, no subscriber data
         const [d, r] = await Promise.all([env.PUSH.get('dispatch', 'json'), env.PUSH.get('last-run', 'json')]);
-        return json({hourlyUpdate: d ? {lastTriggered: new Date(d.at).toISOString(), ok: d.ok, status: d.status, error: d.error} : (env.GH_TOKEN ? 'not run yet' : 'no token'),
+        return json({hourlyUpdate: d ? {lastTriggered: new Date(d.at).toISOString(), ok: d.ok, status: d.status, error: d.error,
+            tokenExpires: d.tokenExpires ? new Date(d.tokenExpires).toISOString() : null} : (env.GH_TOKEN ? 'not run yet' : 'no token'),
           injuryCheck: r ? {lastFile: r.built, at: new Date(r.at).toISOString(), heldForMorning: r.held} : 'not run yet'}, 200, origin);
       }
       if (url.pathname.startsWith('/yahoo/')) {

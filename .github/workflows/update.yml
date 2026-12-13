@@ -76,3 +76,54 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Watches the push service that starts this workflow every hour. Opens an issue on this repository (GitHub emails
+  # the owner) when the hourly trigger stops working, or when its GitHub token expires within 30 days.
+  watch:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the hourly trigger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(cat worker/PUSH_URL 2>/dev/null || true)
+          [ -n "$url" ] || { echo "No push service yet"; exit 0; }
+          st=$(curl -fsS --retry 3 --retry-delay 5 "$url/status" || true)
+          [ -n "$st" ] || { echo "::warning::Push service didn't answer at $url/status"; exit 0; }
+          echo "$st"
+          msg=$(printf '%s' "$st" | python3 -c '
+          import json, sys, time
+          from datetime import datetime, timezone
+          s = json.load(sys.stdin).get("hourlyUpdate")
+          if not isinstance(s, dict): print("NOTOKEN"); sys.exit()
+          now = time.time()
+          last = datetime.fromisoformat(s["lastTriggered"].replace("Z", "+00:00")).timestamp()
+          out = []
+          if not s.get("ok"): out.append("STOPPED: GitHub refused the push service on its last try (HTTP %s: %s)." % (s.get("status"), (s.get("error") or "").replace("\n", " ")[:160]))
+          elif now - last > 3 * 3600: out.append("STOPPED: the push service last started an update %d hours ago." % ((now - last) // 3600))
+          exp = s.get("tokenExpires")
+          if exp:
+              days = (datetime.fromisoformat(exp.replace("Z", "+00:00")).timestamp() - now) / 86400
+              if days < 30: out.append("EXPIRING: the GH_DISPATCH_TOKEN expires on %s (in %d days)." % (exp[:10], max(0, days)))
+          print(" ".join(out))
+          ')
+          echo "Result: ${msg:-all good}"
+          title="fumble: hourly updates need attention"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          if [ -z "$msg" ] || [ "$msg" = "NOTOKEN" ]; then
+            [ -n "$open" ] && gh issue close "$open" --comment "Fixed: the hourly trigger is working again."
+            exit 0
+          fi
+          body="$msg
+
+          fumble's projections and injury alerts refresh every hour because the push service on Cloudflare starts this workflow with the GH_DISPATCH_TOKEN repository secret.
+
+          To fix: make a new fine-grained token at https://github.com/settings/personal-access-tokens/new (repository: butler-ff, Actions: Read and write), save it as the GH_DISPATCH_TOKEN repository secret, then run the \"Deploy push notification service\" workflow. This issue closes itself once updates are back.
+
+          Status: $url/status"
+          if [ -n "$open" ]; then echo "Issue #$open already open"; else gh issue create --title "$title" --body "$body"; fi
+
