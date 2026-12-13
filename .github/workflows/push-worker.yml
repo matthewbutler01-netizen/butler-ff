@@ -33,6 +33,15 @@ jobs:
             echo "::warning::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID under Settings > Secrets and variables > Actions, then run this workflow again."
             echo "MISSING=1" >> "$GITHUB_ENV"
           fi
+          # tolerate a pasted dashboard address, spaces or a line break: keep just the 32-character account id
+          id=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -oiE '[0-9a-f]{32}' | head -1 | tr 'A-F' 'a-f')
+          if [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -z "$id" ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID doesn't contain a Cloudflare account id (32 letters and numbers, shown on the Workers & Pages overview page)."; exit 1
+          fi
+          [ -n "$id" ] && echo "CLOUDFLARE_ACCOUNT_ID=$id" >> "$GITHUB_ENV"
+          # the same for the token: drop spaces and line breaks
+          tok=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')
+          [ -n "$tok" ] && { echo "::add-mask::$tok"; echo "CLOUDFLARE_API_TOKEN=$tok" >> "$GITHUB_ENV"; }
 
       - uses: actions/checkout@v7
         if: env.MISSING != '1'
