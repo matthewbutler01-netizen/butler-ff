@@ -555,7 +555,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
     </div>
     <div style="margin-top:16px">
       <div class="panel">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 class="h3" style="margin:0;flex:1">My team</h2><button class="btn sm" id="openSleeper">Import from Sleeper</button><button class="btn alt sm" id="openEspn">ESPN</button></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 class="h3" style="margin:0;flex:1">My team</h2><button class="btn sm" id="openSleeper">Import from Sleeper</button><button class="btn alt sm" id="openEspn">ESPN</button><button class="btn alt sm yh-only" id="openYahoo" hidden>Yahoo</button></div>
         <div id="leagueBar"></div>
         <div class="adder" style="margin-top:8px"><input id="myInput" list="plist" placeholder="Add a player you roster" aria-label="Add a player you roster"><button class="btn" id="myAdd">Add</button></div>
         <ul id="myList" style="list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px"></ul>
@@ -676,9 +676,15 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 </div></div>
 
 <div class="scrim" id="slScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="slH">
-  <div class="dh"><h2 id="slH" style="flex:1">Import from Sleeper</h2><button class="btn alt sm" id="openEspn2">On ESPN?</button><button class="x" id="closeSleeper" aria-label="Close">✕</button></div>
+  <div class="dh"><h2 id="slH" style="flex:1">Import from Sleeper</h2><button class="btn alt sm" id="openEspn2">On ESPN?</button><button class="btn alt sm yh-only" id="openYahoo3" hidden>Yahoo?</button><button class="x" id="closeSleeper" aria-label="Close">✕</button></div>
   <p class="note">Brings in your roster, every team's roster in the league (so the waiver wire shows who's really available) and, if you like, your league's scoring and lineup settings. Sleeper's league pages are public, so no sign-in is needed. Saved in this browser only.</p>
   <div id="slBody"></div>
+</div></div>
+
+<div class="scrim" id="yhScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="yhH">
+  <div class="dh"><h2 id="yhH" style="flex:1">Import from Yahoo</h2><button class="x" id="closeYahoo" aria-label="Close">✕</button></div>
+  <p class="note">Brings in your roster, every team's roster (so the waiver wire shows who's really available), this week's matchups and your league's scoring and lineup settings. Yahoo needs you to sign in; fumble asks only to read your fantasy leagues and can't change anything.</p>
+  <div id="yhBody"></div>
 </div></div>
 
 <div class="scrim" id="esScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="esH">
@@ -1499,7 +1505,7 @@ function renderPregame(pb){
         <div class="wk-vs">${pb.opp?`<b class="wk-pct">${f0(pb.pOpp*100)}%</b><span>to win</span>`:'VS'}</div>
         <div class="r"><div class="wk-tn">${pb.opp?`${esc(pb.opp.name)}${pb.opp.rec?' · '+esc(pb.opp.rec):''}`:'Opponent'}</div><div class="wk-big num">${pb.opp?f1(pb.opp.mu):'–'}</div></div>
       </div>
-      <p class="wk-line">${pb.opp ? line : (league.direct || league.src==='espn' ? `Your opponent shows up after the next sync with ${PLAT()}.` : 'Your opponent and win chance show up with the one-click Sleeper import on the hosted site.')}${pb.pMed!=null?` <span class="wk-med">Beat the median: ${f0(pb.pMed*100)}%</span>`:''}</p>
+      <p class="wk-line">${pb.opp ? line : (league.direct || league.src==='espn' || league.src==='yahoo' ? `Your opponent shows up after the next sync with ${PLAT()}.` : 'Your opponent and win chance show up with the one-click Sleeper import on the hosted site.')}${pb.pMed!=null?` <span class="wk-med">Beat the median: ${f0(pb.pMed*100)}%</span>`:''}</p>
     </div>`;
   if(dismissedAll) return hero + `<div class="panel" style="margin-top:14px"><p style="margin:0">You hid this week's moves. <button class="btn alt sm" id="pbRestore">Show them again</button></p></div>`;
   // ----- do these: the top three moves, as a checklist -----
@@ -1692,7 +1698,7 @@ async function renderReport(){
   const head = `<div class="pb-head"><div><div class="eyebrow">Report Card${league ? ' · '+esc(league.name) : ''}</div><h1>How fumble's advice did</h1>
     <p class="lede">Each week, the lineup fumble would have set from projections made before kickoff, scored with what actually happened in your league. fumble is graded against your lineups and against the best lineup your roster could have fielded.</p></div><span class="spacer"></span>${leagueSelect()}</div>`;
   if(!league || !roster.length){ el.innerHTML = head + `<div class="panel"><div class="empty">Import your Sleeper league to see fumble's report card for your team.<div style="margin-top:10px"><button class="btn" id="openSleeper4">Import from Sleeper</button></div></div></div>`; return; }
-  if(league.src==='espn'){ el.innerHTML = head + `<div class="panel"><div class="empty">The report card reads your past matchups from Sleeper, so it isn't available for ESPN leagues yet.</div></div>`; return; }
+  if(league.src==='espn' || league.src==='yahoo'){ el.innerHTML = head + `<div class="panel"><div class="empty">The report card reads your past matchups from Sleeper, so it isn't available for ${PLAT()} leagues yet.</div></div>`; return; }
   if(!league.direct || !(await slProbe)){ el.innerHTML = head + `<div class="panel"><div class="empty">The report card reads your past matchups from Sleeper, which works on the hosted site with one-click import.</div></div>`; return; }
   if(RC.leagueId !== league.id){ RC.grades = null; RC.week = null; RC.leagueId = league.id; }
   if(!RC.grades){
@@ -2238,7 +2244,7 @@ function renderLeagueBar(){
   if(!league){ el.innerHTML=''; return; }
   const when = new Date(league.at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
   const n = Object.keys(LEAGUES).length;
-  el.innerHTML = `<div class="leaguebar"><span class="tag BYE" style="margin:0">${PLAT()}</span>${n>1 ? leagueSelect() : `<span><b>${esc(league.name)}</b></span>`}<span class="muted">synced ${esc(when)}</span>${league.src==='espn' ? '<button class="btn alt sm" id="esRefresh">Refresh</button>' : league.direct && slDirect ? '<button class="btn alt sm" id="slRefresh">Refresh</button>' : '<button class="btn alt sm" id="openSleeper2">Re-import</button>'}<button class="btn alt sm" id="slAddLeague">Add a league</button><button class="btn alt sm" id="slForget">Remove</button></div>`;
+  el.innerHTML = `<div class="leaguebar"><span class="tag BYE" style="margin:0">${PLAT()}</span>${n>1 ? leagueSelect() : `<span><b>${esc(league.name)}</b></span>`}<span class="muted">synced ${esc(when)}</span>${league.src==='espn' ? '<button class="btn alt sm" id="esRefresh">Refresh</button>' : league.src==='yahoo' ? '<button class="btn alt sm" id="yhRefresh">Refresh</button>' : league.direct && slDirect ? '<button class="btn alt sm" id="slRefresh">Refresh</button>' : '<button class="btn alt sm" id="openSleeper2">Re-import</button>'}<button class="btn alt sm" id="slAddLeague">Add a league</button><button class="btn alt sm" id="slForget">Remove</button></div>`;
 }
 function openSleeper(){ SL.msg=''; SL.msgKind=''; slRender(); $('#slScrim').hidden=false; }
 slProbe.then(d => { if(d){ renderLeagueBar(); if(view==='waivers') loadTrending(); } });
@@ -2354,7 +2360,7 @@ const VIEWS = ['welcome','week','league','tools','report','rankings','startsit',
 // which bottom/top tab each view lives under
 const TAB_OF = {week:'week', league:'league', report:'league', rankings:'rankings', tools:'tools', startsit:'tools', trade:'tools', waivers:'tools', draft:'tools'};
 let view = 'rankings';
-const PLAT = () => league && league.src==='espn' ? 'ESPN' : 'Sleeper';
+const PLAT = () => league && league.src==='espn' ? 'ESPN' : league && league.src==='yahoo' ? 'Yahoo' : 'Sleeper';
 const homeView = () => league ? 'week' : roster.length ? 'rankings' : 'welcome';
 function show(v){
   if(v==='playbook' || v==='gameplan') v = 'week';  // old links and bookmarks
@@ -2493,6 +2499,90 @@ function openEspn(){ ES.msg=''; ES.kind=''; esRender(); $('#esScrim').hidden = f
 document.addEventListener('click', e => { const t = e.target.closest('[data-esteam]'); if(!t || ES.busy) return; esImport(ES.lid, +t.dataset.esteam); });
 document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target && e.target.id==='esLid'){ e.preventDefault(); esFetch(); } });
 
+
+/* ---------- Yahoo import (through the push service, which holds the Yahoo sign-in) ----------
+   The service answers /yahoo/leagues and /yahoo/league with a normalized copy of the league; players map by name,
+   team and position (Yahoo has no id table like ESPN's), defenses by NFL team. Yahoo says which team is yours. */
+const YH = {msg:'', kind:'', busy:false, leagues:null, ready:false};
+const yhSid = () => store.get('yhSid', '');
+async function yhCall(path){
+  const r = await fetch(PUSH.replace(/\/$/,'') + path, {headers: {authorization: 'Bearer ' + yhSid()}});
+  if(r.status===401){ store.set('yhSid',''); throw Object.assign(new Error('signin'), {code:'signin'}); }
+  if(r.status===404) throw Object.assign(new Error('notfound'), {code:'notfound'});
+  if(!r.ok) throw Object.assign(new Error('yahoo'), {code:'yahoo'});
+  return r.json();
+}
+function nameMatch(name, pos, team){
+  if(!ES_BYNAME){ ES_BYNAME = {}; ALL.forEach(p => { if(p.kind!=='pick') (ES_BYNAME[nameKey(p.n)] = ES_BYNAME[nameKey(p.n)] || []).push(p); }); }
+  const c = (ES_BYNAME[nameKey(name)] || []).filter(p => !pos || p.p===pos);
+  return (c.find(p => p.t===team) || (c.length===1 ? c[0] : null) || {}).id || null;
+}
+const yhToId = p => p.pos==='DST' ? (BY['DST-'+p.team] ? 'DST-'+p.team : null) : nameMatch(p.name, p.pos, p.team);
+const YH_LABEL = {'W/R/T':'FLEX','W/R':'FLEX','W/T':'FLEX','R/T':'FLEX','Q/W/R/T':'SUPER_FLEX','DEF':'DEF'};
+function yhLeagueFrom(L){
+  const me = L.teams.find(t => t.mine);
+  if(!me) throw Object.assign(new Error('noteam'), {code:'noteam'});
+  const starters = t => t.players.filter(p => !['BN','IR','IR+','NA'].includes(p.slot));
+  let unmatched = 0;
+  const myIds = me.players.map(p => { const id = yhToId(p); if(!id) unmatched++; return id; }).filter(Boolean);
+  const lg = {id: L.key, src:'yahoo', name: L.name || 'Yahoo league', team: me.name || '', at: Date.now(), direct: false,
+    myRid: me.id, teams: Object.fromEntries(L.teams.map(t => [t.id, {name: t.name || ('Team '+t.id), w: t.w||0, l: t.l||0, f: t.f||0}])),
+    taken: Array.from(new Set(L.teams.flatMap(t => t.players.map(yhToId)).filter(Boolean))),
+    taxi: [], reserve: me.players.filter(p => /^IR/.test(p.slot)).map(yhToId).filter(Boolean),
+    starters: starters(me).map(p => ({slot: YH_LABEL[p.slot] || p.slot, raw: String(p.yid), id: yhToId(p)})),
+    week: M.week, matchups: (L.matchups||[]).flatMap((pair, i) => pair.map(tid => { const t = L.teams.find(x => x.id===tid); return t ? {rid: tid, mid: i, starters: starters(t).map(yhToId)} : null; }).filter(Boolean)),
+    median: false, faab: L.faab && me.faab!=null ? {budget: me.faab, used: 0} : null,
+    record: {w: me.w||0, l: me.l||0, t: me.t||0}, picks: []};
+  const S2 = Object.assign({}, L.slots || {}, {rec: L.rec, ptd: L.ptd, int: L.int, teams: L.size || L.teams.length, ltype: L.keeper ? 'keeper' : 'redraft'});
+  if(!Object.values(L.slots||{}).some(n => n>0)) ['QB','RB','WR','TE','FLEX','SFLEX','K','DST','BENCH'].forEach(k => delete S2[k]);
+  return {league: lg, roster: Array.from(new Set(myIds)), S: S2, unmatched};
+}
+async function yhImport(key, background, refresh){
+  if(!background){ YH.busy = true; if(!refresh){ YH.msg = 'Importing…'; YH.kind=''; yhRender(); } }
+  try{
+    const {league: L} = await yhCall('/yahoo/league?key=' + encodeURIComponent(key));
+    const x = yhLeagueFrom(L);
+    const prevS = LEAGUES[x.league.id] ? LEAGUES[x.league.id].S : {};
+    const newS = Object.assign({}, DEF, {dmode: prevS.dmode || DEF.dmode}, x.S);
+    if(background && (!league || league.id !== x.league.id)){ LEAGUES[x.league.id] = {league: x.league, roster: x.roster, S: newS}; store.set('leagues', LEAGUES); return; }
+    roster = x.roster; store.set('roster', roster);
+    if(!background) setAuto(true);
+    league = x.league; store.set('league', league);
+    S = newS; store.set('settings', S); wwN = null;
+    if(!background && !refresh){ hidden = []; store.set('hidden', hidden); }
+    YH.msg = `Imported ${roster.length} players from “${league.name}”, every rostered player in the league, this week's matchups, and your scoring and lineup settings.${x.unmatched?` Skipped ${x.unmatched} player${x.unmatched>1?'s':''} fumble doesn't project.`:''}`; YH.kind = 'ok';
+    renderAll();
+  }catch(e){
+    if(background) return;
+    YH.msg = e.code==='signin' ? 'Your Yahoo sign-in expired. Sign in again to import.' : e.code==='noteam' ? "Yahoo doesn't list a team of yours in this league." : e.code==='notfound' ? "Yahoo couldn't find that league." : "Couldn't reach Yahoo. Try again in a minute.";
+    YH.kind = 'err';
+    if(refresh){ const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); el.innerHTML = `<span>${esc(YH.msg)}</span><button class="btn sm">OK</button>`; el.querySelector('button').onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.remove(), 9000); }
+  }finally{ if(!background){ YH.busy = false; yhRender(); } }
+}
+async function yhLoadLeagues(){
+  YH.busy = true; YH.leagues = null; yhRender();
+  try{ YH.leagues = (await yhCall('/yahoo/leagues?season=' + M.season)).leagues || []; YH.msg = YH.leagues.length ? '' : `No ${M.season} NFL leagues on this Yahoo account.`; YH.kind = YH.leagues.length ? '' : 'err'; }
+  catch(e){ YH.msg = e.code==='signin' ? '' : "Couldn't reach Yahoo. Try again in a minute."; YH.kind = e.code==='signin' ? '' : 'err'; }
+  YH.busy = false; yhRender();
+}
+function yhRender(){
+  const b = $('#yhBody'); if(!b) return;
+  const msg = YH.msg ? `<div class="msg ${YH.kind}" role="status">${esc(YH.msg)}</div>` : '';
+  if(!yhSid()){
+    b.innerHTML = `<div class="steps"><div class="step"><h3><b>1</b>Sign in with Yahoo</h3>
+      <p class="small muted" style="margin:0">You'll go to Yahoo to approve read-only access to your fantasy leagues, then come straight back here.</p>
+      <div><button class="btn" id="yhSignIn">Sign in with Yahoo</button></div></div>${msg}</div>`;
+    return;
+  }
+  const list = YH.leagues ? (YH.leagues.length ? `<div class="picklist">${YH.leagues.map(l => `<button data-yhleague="${esc(l.key)}" ${YH.busy?'disabled':''}><span class="grow"><b>${esc(l.name)}</b><br><span class="small muted">${l.teams} teams · ${l.season}</span></span></button>`).join('')}</div>` : '') : `<p class="small muted" style="margin:0">${YH.busy ? 'Loading your leagues…' : ''}</p>`;
+  b.innerHTML = `<div class="steps"><div class="step"><h3><b>1</b>Signed in to Yahoo</h3><p class="small muted" style="margin:0">fumble can read your fantasy leagues. <button class="alink" id="yhSignOut" style="color:var(--accent)">Sign out</button></p></div>
+    <div class="step"><h3><b>2</b>Pick a league</h3>${list}</div>${msg}</div>`;
+}
+function openYahoo(){ YH.msg=''; YH.kind=''; yhRender(); $('#yhScrim').hidden = false; if(yhSid() && !YH.leagues) yhLoadLeagues(); }
+function yhSignIn(){ location.href = PUSH.replace(/\/$/,'') + '/yahoo/start?return=' + encodeURIComponent(location.origin + location.pathname); }
+async function yhSignOut(){ try{ await fetch(PUSH.replace(/\/$/,'') + '/yahoo/forget', {method:'POST', headers:{authorization:'Bearer '+yhSid()}}); }catch(e){} store.set('yhSid',''); YH.leagues = null; YH.msg = 'Signed out of Yahoo.'; YH.kind=''; yhRender(); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-yhleague]'); if(!t || YH.busy) return; yhImport(t.dataset.yhleague); });
+
 /* ---------- Welcome: the first page for people without a league ---------- */
 function renderWelcome(){
   const pl = p => `<button class="alink" data-alert-player="${esc(p.id)}">${esc(p.n)}</button>`;
@@ -2512,8 +2602,8 @@ function renderWelcome(){
     <div class="eyebrow">Week ${M.week}${M.weekDates?' · '+esc(M.weekDates):''}</div>
     <h1>Fantasy football calls you can check</h1>
     <p class="lede">fumble projects every player from public play-by-play data, refreshes every hour, and turns it into lineup, waiver and trade advice for your team. Every call shows its numbers.</p>
-    <div class="w-cta"><button class="btn" id="openSleeper5">Import your Sleeper league</button><button class="btn alt" id="openEspn3">Import from ESPN</button><a class="btn alt" href="#rankings">Look around first</a></div>
-    <p class="small muted" style="margin:10px 0 0">Sleeper needs only your username, ESPN only your league link: no password, nothing to install, and your league stays on this device.</p>
+    <div class="w-cta"><button class="btn" id="openSleeper5">Import your Sleeper league</button><button class="btn alt" id="openEspn3">Import from ESPN</button><button class="btn alt yh-only" id="openYahoo2" hidden>Import from Yahoo</button><a class="btn alt" href="#rankings">Look around first</a></div>
+    <p class="small muted" style="margin:10px 0 0">Sleeper needs only your username and ESPN only your league link: no password, nothing to install, and your league stays on this device.</p>
   </section>
 
   <h2 class="w-h2">This week at a glance</h2>
@@ -2751,6 +2841,11 @@ document.addEventListener('click', e => {
     case 'closeSleeper': $('#slScrim').hidden=true; break;
     case 'openEspn': case 'openEspn2': case 'openEspn3': case 'openEspn4': $('#slScrim').hidden=true; openEspn(); break;
     case 'closeEspn': $('#esScrim').hidden=true; break;
+    case 'openYahoo': case 'openYahoo2': case 'openYahoo3': $('#slScrim').hidden=true; openYahoo(); break;
+    case 'closeYahoo': $('#yhScrim').hidden=true; break;
+    case 'yhSignIn': yhSignIn(); break;
+    case 'yhSignOut': yhSignOut(); break;
+    case 'yhRefresh': yhImport(league.id, false, true); break;
     case 'esFetch': esFetch(); break;
     case 'esRefresh': esImport(league.id, league.myRid, false, true); break;
     case 'openSleeper2': openSleeper(); break;
@@ -2783,7 +2878,7 @@ document.addEventListener('click', e => {
   }
 });
 ['#scrim','#setScrim','#slScrim','#credScrim'].forEach(id => $(id).addEventListener('click', e => { if(e.target===e.currentTarget) e.currentTarget.hidden = true; }));
-document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#scrim').hidden=true; $('#setScrim').hidden=true; $('#slScrim').hidden=true; $('#esScrim').hidden=true; $('#credScrim').hidden=true; } if(e.key==='Enter'){
+document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#scrim').hidden=true; $('#setScrim').hidden=true; $('#slScrim').hidden=true; $('#esScrim').hidden=true; $('#yhScrim').hidden=true; $('#credScrim').hidden=true; } if(e.key==='Enter'){
   const map = {ssInput:'ssAdd', myInput:'myAdd', tgIn:null, ttIn:null, dSearch:'dSearchGo', slLid:'slLidGo', slUser:'slFind'}; const id = e.target.id;
   if(id==='tgIn'||id==='ttIn'){ addTrade(id==='tgIn'?'give':'get', BYLABEL[e.target.value]); e.target.value=''; }
   else if(map[id]) $('#'+map[id]).click(); } });
@@ -2859,7 +2954,18 @@ $('#foot').innerHTML = `Projections built ${esc(M.built)}${EMBED.charAt(0)==='{'
 if(!CFG.outside) document.querySelectorAll('.outsideOnly').forEach(el => el.hidden = true);
 fillSlots();
 recompute(); syncFmt();
+let yhReturn = null;
+{ const h = location.hash.slice(1);
+  if(/^yahoo(-error)?=/.test(h)){ yhReturn = h; history.replaceState(null, '', location.pathname + location.search); } }
 show(location.hash.slice(1) || homeView());
+// Yahoo is offered only once the service says it's set up
+if(PUSH) fetch(PUSH.replace(/\/$/,'') + '/yahoo/ready').then(r => r.json()).then(j => { YH.ready = !!j.ready; document.querySelectorAll('.yh-only').forEach(el => el.hidden = !YH.ready); }).catch(()=>{});
+if(yhReturn){
+  const [k, v] = yhReturn.split('=');
+  if(k==='yahoo'){ store.set('yhSid', v); YH.msg = ''; }
+  else { YH.msg = v==='access_denied' || v==='denied' ? 'Yahoo sign-in was cancelled.' : v==='expired' ? 'That sign-in took too long. Try again.' : "Yahoo sign-in didn't work. Try again."; YH.kind = 'err'; }
+  YH.leagues = null; yhRender(); $('#yhScrim').hidden = false; if(yhSid()) yhLoadLeagues();
+}
 if(STALE){
   const b = document.createElement('div'); b.className = 'msg'; b.id = 'staleNote'; b.style.cssText = 'margin:14px 0 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
   b.innerHTML = `<span style="flex:1;min-width:200px">${navigator.onLine===false?"You're offline, so":"fumble couldn't reach the server, so"} you're seeing projections saved on this device (built ${esc(M.built)}). They may be out of date.</span><button class="btn sm" onclick="location.reload()">Try again</button>`;
@@ -2879,8 +2985,8 @@ async function checkForNewData(){
       el.innerHTML = `<span>New projections are ready.</span><button class="btn sm" data-reload="1">Reload</button>`; document.body.appendChild(el); }
   }catch(e){}
 }
-function syncLeague(){ if(league && league.src==='espn'){ if(Date.now()-league.at > 10*60000) esImport(league.id, league.myRid, true); return; } if(league && league.direct && slDirect && Date.now()-league.at > 60000) slImportLeague(league.id, true, true); }
-slProbe.then(ok => { if(ok || (league && league.src==='espn')) syncLeague(); });
+function syncLeague(){ if(league && league.src==='yahoo'){ if(Date.now()-league.at > 10*60000) yhImport(league.id, true); return; } if(league && league.src==='espn'){ if(Date.now()-league.at > 10*60000) esImport(league.id, league.myRid, true); return; } if(league && league.direct && slDirect && Date.now()-league.at > 60000) slImportLeague(league.id, true, true); }
+slProbe.then(ok => { if(ok || (league && (league.src==='espn' || league.src==='yahoo'))) syncLeague(); });
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState!=='visible' || Date.now()-lastCheck < 60000) return;
   lastCheck = Date.now(); checkForNewData(); syncLeague(); trending = null; if(view==='waivers') loadTrending(); if(view==='startsit') loadOutside(true);

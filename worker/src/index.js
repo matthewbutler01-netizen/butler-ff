@@ -8,6 +8,7 @@
 //   sub:<hash>       {sub, roster, starters, names, tz, seen, created, updated}
 //   last-run         {built, held}: the last injury file processed, and whether any news is waiting out quiet hours
 
+import {yStart, yCallback, yApi, yahooReady} from './yahoo.js';
 const SITE = 'https://matthewbutler01-netizen.github.io/butler-ff/';
 const CONTACT = 'https://github.com/matthewbutler01-netizen/butler-ff';
 const ORIGINS = ['https://matthewbutler01-netizen.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
@@ -21,7 +22,7 @@ const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.leng
 const concat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; a.forEach(x => { out.set(x, i); i += x.length; }); return out; };
 const sha256hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const json = (body, status, origin) => new Response(JSON.stringify(body), {status: status || 200, headers: Object.assign({'content-type': 'application/json'}, cors(origin))});
-function cors(origin){ return ORIGINS.includes(origin) ? {'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type', 'vary': 'origin'} : {}; }
+function cors(origin){ return ORIGINS.includes(origin) ? {'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type, authorization', 'vary': 'origin'} : {}; }
 
 // ---------- VAPID (RFC 8292) ----------
 async function vapid(env){
@@ -162,6 +163,15 @@ export default {
         const [d, r] = await Promise.all([env.PUSH.get('dispatch', 'json'), env.PUSH.get('last-run', 'json')]);
         return json({hourlyUpdate: d ? {lastTriggered: new Date(d.at).toISOString(), ok: d.ok, status: d.status, error: d.error} : (env.GH_TOKEN ? 'not run yet' : 'no token'),
           injuryCheck: r ? {lastFile: r.built, at: new Date(r.at).toISOString(), heldForMorning: r.held} : 'not run yet'}, 200, origin);
+      }
+      if (url.pathname.startsWith('/yahoo/')) {
+        const RETURNS = [SITE, 'http://localhost:8765/', 'http://127.0.0.1:8765/'];
+        if (url.pathname === '/yahoo/ready') return json({ready: yahooReady(env)}, 200, origin);
+        if (!yahooReady(env)) return json({error: 'yahoo not set up'}, 503, origin);
+        if (url.pathname === '/yahoo/start') return yStart(env, req, RETURNS);
+        if (url.pathname === '/yahoo/callback') return yCallback(env, req, SITE);
+        try { return json(await yApi(env, req, url.pathname), 200, origin); }
+        catch (e) { return json({error: e.code || 'yahoo'}, e.code === 'signin' ? 401 : e.code === 'notfound' ? 404 : 502, origin); }
       }
       if (req.method !== 'POST') return json({service: 'fumble push'}, 200, origin);
       const body = await req.json().catch(() => null);
