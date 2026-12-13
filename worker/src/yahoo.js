@@ -110,7 +110,30 @@ export function normLeague(meta, settingsFc, rosterFc, standFc, scoreFc){
     keeper: String(set.uses_keeper || '0') !== '0' || +set.max_keepers > 0, teams, matchups: mu};
 }
 
-// /yahoo/leagues and /yahoo/league?key=   (Authorization: Bearer <session id>)
+// One week: every team's points and the week's pairings, plus per-player points (with lineup slot) for the teams asked for.
+export function normWeek(scoreFc, teamFcs){
+  const sb = merge((scoreFc.league[1] || {}).scoreboard ? [scoreFc.league[1].scoreboard] : []);
+  const teams = {}, matchups = [];
+  coll(((sb['0'] || {}).matchups) || sb.matchups).forEach(x => {
+    const pair = coll(((x.matchup || x)['0'] || {}).teams).map(t => { const m = merge(t.team[0]), rest = merge(t.team.slice(1));
+      teams[+m.team_id] = {id: +m.team_id, pts: +((rest.team_points || {}).total) || 0}; return +m.team_id; });
+    if (pair.length) matchups.push(pair);
+  });
+  teamFcs.forEach(fc => {
+    const parts = fc.team, m = merge(parts[0]), r = (parts.find(x => x && x.roster) || {}).roster;
+    const players = coll(((coll(r)[0] || {}).players) || (r || {}).players).map(p => {
+      const a = p.player || p, pm = merge(a[0]), rest = merge(a.slice(1));
+      return {yid: pm.player_key || pm.player_id, name: (pm.name && pm.name.full) || '', team: teamAbbr(pm.editorial_team_abbr),
+        pos: pm.display_position === 'DEF' || pm.position_type === 'DT' ? 'DST' : String(pm.primary_position || pm.display_position || '').split(',')[0],
+        slot: merge(rest.selected_position).position || 'BN', pts: +((rest.player_points || {}).total) || 0};
+    });
+    const t = teams[+m.team_id] || (teams[+m.team_id] = {id: +m.team_id, pts: 0});
+    t.players = players;
+  });
+  return {teams: Object.values(teams), matchups};
+}
+
+// /yahoo/leagues, /yahoo/league?key= and /yahoo/week?key=&week=&teams=1,2   (Authorization: Bearer <session id>)
 export async function yApi(env, req, path){
   const sid = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (path === '/yahoo/forget') { if (sid) await env.PUSH.delete('yh:' + sid); return {ok: true}; }
@@ -123,6 +146,14 @@ export async function yApi(env, req, path){
     if (!/^\d+\.l\.\d+$/.test(key)) throw Object.assign(new Error('badkey'), {code: 'notfound'});
     const [s, r, t, b] = await Promise.all(['settings', 'teams/roster', 'standings', 'scoreboard'].map(x => yget(env, req, sid, `league/${key}/${x}`)));
     return {league: normLeague({league_key: key}, s, r, t, b)};
+  }
+  if (path === '/yahoo/week') {
+    const q = new URL(req.url).searchParams, key = q.get('key') || '', week = +q.get('week') || 0;
+    if (!/^\d+\.l\.\d+$/.test(key) || week < 1 || week > 22) throw Object.assign(new Error('badkey'), {code: 'notfound'});
+    const ids = (q.get('teams') || '').split(',').map(Number).filter(n => n > 0 && n < 40).slice(0, 4);
+    const [score, ...tf] = await Promise.all([yget(env, req, sid, `league/${key}/scoreboard;week=${week}`),
+      ...ids.map(id => yget(env, req, sid, `team/${key}.t.${id}/roster;week=${week}/players/stats;type=week;week=${week}`))]);
+    return {week, ...normWeek(score, tf)};
   }
   throw Object.assign(new Error('nope'), {code: 'notfound'});
 }

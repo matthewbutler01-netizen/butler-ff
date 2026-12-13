@@ -1491,7 +1491,7 @@ function renderLive(pb, L_){
     <div class="panel" style="margin-top:14px"><div class="wk-h"><h2 class="h3">How the week is going</h2><button class="btn alt sm" id="wkLive2">Refresh</button></div>
       <ol class="tl">${steps}</ol>
       ${out.length?`<p class="small muted" style="margin:6px 0 0">Not playing this week: ${out.map(r=>`${esc(r.n)} (${sideName(r.side).toLowerCase()==='you'?'yours':'theirs'}${r.empty?'':', bye'})`).join(', ')}.</p>`:''}
-      <p class="note" style="margin-top:8px">Gray numbers are projections for players who haven't played yet. Live points from Sleeper, refreshed every minute. Win chance uses the points already scored plus fumble's projection for the part of each game still to play.</p>
+      <p class="note" style="margin-top:8px">Gray numbers are projections for players who haven't played yet. Live points from ${PLAT()}, refreshed every minute. Win chance uses the points already scored plus fumble's projection for the part of each game still to play.</p>
     </div>
     <p class="small muted" style="margin-top:12px"><a href="#league">Every matchup in your league</a></p>`;
 }
@@ -1628,15 +1628,16 @@ async function loadHistory(){
   catch(e){ HIST = {weeks:{}, sl:{}, es:{}}; }
   return HIST;
 }
-const sl2id = sid => { sid = String(sid); return D.sl[sid] || (HIST && HIST.sl[sid]) || slToId(sid); };
+const sl2id = sid => { sid = String(sid); if(/^\d\d-\d{7}$|^DST-/.test(sid)) return sid; if(/^[ey]:/.test(sid)) return null; return D.sl[sid] || (HIST && HIST.sl[sid]) || slToId(sid); };   // ESPN/Yahoo weeks already use fumble ids
 const es2id = eid => D.es[String(eid)] || (HIST && HIST.es[String(eid)]) || null;
 const hLinePts = (a, pos) => a[0]*0.04 + a[1]*S.ptd + a[2]*S.int + a[3]*0.1 + a[4]*6 + a[5]*(S.rec+(pos==='TE'?S.tep:0)) + a[6]*0.1 + a[7]*6 + a[8]*-2;
 async function weekData(w){
   const key = league.id + '|' + w; if(RCW[key]) return RCW[key];
   const posQ = ['QB','RB','WR','TE','K','DEF'].map(x=>'position[]='+x).join('&');
   const filter = {players:{limit:1000, filterSlotIds:{value:[0,2,4,6]}, sortPercOwned:{sortAsc:false,sortPriority:1}, filterStatsForCurrentSeasonScoringPeriodId:{value:[w]}}};
+  const plat = league.src==='espn' || league.src==='yahoo';
   const [mu, sp, ep] = await Promise.all([
-    slFetch(`league/${league.id}/matchups/${w}`),
+    plat ? platWeek(w, [league.myRid]) : slFetch(`league/${league.id}/matchups/${w}`),
     CFG.outside ? getJSON(`https://api.sleeper.app/projections/nfl/${M.season}/${w}?season_type=regular&${posQ}`).catch(()=>null) : null,
     CFG.outside ? getJSON(`https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${M.season}/segments/0/leaguedefaults/3?scoringPeriodId=${w}&view=kona_player_info`, {'X-Fantasy-Filter': JSON.stringify(filter)}).catch(()=>null) : null]);
   const pos = {}, names = {}, sProj = {}, eProj = {};
@@ -1646,6 +1647,13 @@ async function weekData(w){
     if(x.stats) sProj[x.player_id] = x.stats; });
   ((ep && ep.players) || []).forEach(x => { const id = es2id(x.player && x.player.id); if(!id) return;
     const st = (x.player.stats||[]).find(z => z.statSourceId===1 && z.scoringPeriodId===w); if(st) eProj[id] = st.stats; });
+  if(plat){
+    // the same projections, keyed by fumble id (the ids ESPN and Yahoo weeks use)
+    const P2 = Object.assign({}, mu.pos), N2 = Object.assign({}, mu.names), S2 = {};
+    Object.keys(sProj).forEach(k => { const id = sl2id(k); if(id){ S2[id] = sProj[k]; if(pos[k] && !P2[id]) P2[id] = pos[k]; if(names[k] && !N2[id]) N2[id] = names[k]; } });
+    const rows = Object.entries(mu.teams).map(([rid, t]) => ({roster_id: +rid, matchup_id: t.mid, points: t.pts, players: t.players, starters: t.starters, players_points: t.pp}));
+    return RCW[key] = {mu: rows, pos: P2, names: N2, sProj: S2, eProj};
+  }
   return RCW[key] = {mu: Array.isArray(mu) ? mu : [], pos, names, sProj, eProj};
 }
 function posOf(sid, wd){ const id = sl2id(sid); return (id && BY[id] && BY[id].p) || wd.pos[sid] || null; }
@@ -1714,8 +1722,8 @@ async function renderReport(){
   const head = `<div class="pb-head"><div><div class="eyebrow">Report Card${league ? ' · '+esc(league.name) : ''}</div><h1>How fumble's advice did</h1>
     <p class="lede">Each week, the lineup fumble would have set from projections made before kickoff, scored with what actually happened in your league. fumble is graded against your lineups and against the best lineup your roster could have fielded.</p></div><span class="spacer"></span>${leagueSelect()}</div>`;
   if(!league || !roster.length){ el.innerHTML = head + `<div class="panel"><div class="empty">Import your Sleeper league to see fumble's report card for your team.<div style="margin-top:10px"><button class="btn" id="openSleeper4">Import from Sleeper</button></div></div></div>`; return; }
-  if(league.src==='espn' || league.src==='yahoo'){ el.innerHTML = head + `<div class="panel"><div class="empty">The report card reads your past matchups from Sleeper, so it isn't available for ${PLAT()} leagues yet.</div></div>`; return; }
-  if(!league.direct || !(await slProbe)){ el.innerHTML = head + `<div class="panel"><div class="empty">The report card reads your past matchups from Sleeper, which works on the hosted site with one-click import.</div></div>`; return; }
+  if(league.src==='yahoo' && !yhSid()){ el.innerHTML = head + `<div class="panel"><div class="empty">Sign in to Yahoo to read your past matchups.<div style="margin-top:10px"><button class="btn" id="yhSignIn">Sign in with Yahoo</button></div></div></div>`; return; }
+  if(league.src!=='espn' && league.src!=='yahoo' && (!league.direct || !(await slProbe))){ el.innerHTML = head + `<div class="panel"><div class="empty">The report card reads your past matchups from Sleeper, which works on the hosted site with one-click import.</div></div>`; return; }
   if(RC.leagueId !== league.id){ RC.grades = null; RC.week = null; RC.leagueId = league.id; }
   if(!RC.grades){
     el.innerHTML = head + `<div class="panel"><p class="muted" style="margin:0">Grading Weeks 1–${M.lastWeek}: reading your matchups and that week's projections…</p></div>`;
@@ -2303,6 +2311,7 @@ const kickShort = d => { if(!d) return ''; const h = d.getHours(), m = d.getMinu
   return `${d.toLocaleDateString(undefined,{weekday:'short'})} ${h%12||12}${m?':'+String(m).padStart(2,'0'):''}${h<12?'a':'p'}`; };
 function untilText(ms){ const m = Math.max(0, Math.round(ms/60000)); if(m < 60) return `in ${m} min`; const h = Math.floor(m/60); return h < 48 ? `in ${h} h ${m%60} min` : `in ${Math.round(h/24)} days`; }
 async function loadWeekLive(force){
+  if(league && (league.src==='espn' || league.src==='yahoo')) return loadWeekLivePlat(force);
   if(!league || !league.direct) return;
   const key = league.id + '|' + M.week;
   if(!force && WK_LIVE && WK_LIVE.key===key && Date.now() - WK_LIVE.at < 60e3) return;
@@ -2313,6 +2322,23 @@ async function loadWeekLive(force){
       Object.entries(x.players_points||{}).forEach(([sid, v]) => { const id = slToId(sid); if(id) pp[id] = +v || 0; });
       teams[x.roster_id] = {pts: +x.points || 0, mid: x.matchup_id, pp,
         starters: (x.starters||[]).map(sid => sid && sid!=='0' ? slToId(sid) : null)}; });
+    WK_LIVE = {key, at: Date.now(), teams};
+    if(view==='league') renderWeek(true);
+    if(view==='week') renderPlaybook(true);
+  }catch(e){}
+}
+async function loadWeekLivePlat(force){
+  const key = league.id + '|' + M.week;
+  if(!force && WK_LIVE && WK_LIVE.key===key && Date.now() - WK_LIVE.at < 60e3) return;
+  try{
+    const mine = (league.matchups||[]).find(x => x.rid===league.myRid);
+    const opp = mine && (league.matchups||[]).find(x => x.mid===mine.mid && x.rid!==league.myRid);
+    const pw = await platWeek(M.week, [league.myRid, opp && opp.rid]);
+    if(!pw || league.id + '|' + M.week !== key) return;
+    const teams = {};
+    Object.entries(pw.teams).forEach(([rid, t]) => { const known = (league.matchups||[]).find(x => String(x.rid)===rid);
+      teams[rid] = {pts: t.pts, mid: t.mid, pp: Object.fromEntries(Object.entries(t.pp).filter(([id]) => BY[id])),
+        starters: t.starters.length ? t.starters.map(id => BY[id] ? id : null) : (known ? known.starters : [])}; });
     WK_LIVE = {key, at: Date.now(), teams};
     if(view==='league') renderWeek(true);
     if(view==='week') renderPlaybook(true);
@@ -2674,6 +2700,38 @@ document.addEventListener('click', e => {
     if(t.dataset.confirm){ removeLeague(t.dataset.lgRemove); lgRender(); }
     else { t.dataset.confirm = '1'; t.textContent = `Remove ${L && L.name ? '“'+L.name+'”' : 'it'}?`; t.classList.remove('alt'); setTimeout(() => { if(t.isConnected){ delete t.dataset.confirm; t.textContent = 'Remove'; t.classList.add('alt'); } }, 4000); } }
 });
+
+
+/* ---------- One week of scores from ESPN or Yahoo, in the shape live scoring and the Report Card use ----------
+   {teams: {rid: {pts, mid, starters:[id], players:[id], pp:{id: points}}}, names:{id:name}, pos:{id:pos}}
+   Players are fumble ids; anyone fumble doesn't project gets a stand-in id ('e:…' / 'y:…') with name and position. */
+const BENCH_ES = [20,21,24], BENCH_YH = ['BN','IR','IR+','NA'];
+async function platWeek(w, expand){
+  const out = {teams:{}, names:{}, pos:{}};
+  const add = (rid, mid, pts, list) => { const t = out.teams[rid] = out.teams[rid] || {pts:0, mid, starters:[], players:[], pp:{}};
+    t.pts = pts; t.mid = mid; if(list){ t.players = []; t.starters = []; t.pp = {};
+      list.forEach(x => { t.players.push(x.id); if(x.start) t.starters.push(x.id); t.pp[x.id] = x.pts; if(!BY[x.id]){ out.names[x.id] = x.name; out.pos[x.id] = x.pos; } }); } };
+  if(league.src==='espn'){
+    const views = ['mMatchupScore','mBoxscore'].map(v=>'view='+v).join('&');
+    const r = await fetch(`https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${M.season}/segments/0/leagues/${league.id}?${views}&scoringPeriodId=${w}`, {credentials:'omit'});
+    if(!r.ok) throw new Error('espn '+r.status);
+    const j = await r.json();
+    (j.schedule||[]).filter(m => m.matchupPeriodId===w).forEach((m, i) => [m.home, m.away].forEach(side => { if(!side || side.teamId==null) return;
+      const ent = (side.rosterForCurrentScoringPeriod || side.rosterForMatchupPeriod || {}).entries;
+      const list = ent ? ent.map(e => { const pe = e.playerPoolEntry || {}, pl = Object.assign({}, pe.player || {}, {id: (pe.player||{}).id ?? e.playerId});
+        const id = esToId(pl) || 'e:'+e.playerId;
+        return {id, start: !BENCH_ES.includes(e.lineupSlotId), pts: +pe.appliedStatTotal || 0, name: pl.fullName || 'Unknown player', pos: ES_POS[pl.defaultPositionId] || null}; }) : null;
+      add(side.teamId, m.id ?? i, +(side.totalPointsLive ?? side.totalPoints) || 0, list); }));
+    return out;
+  }
+  if(league.src==='yahoo'){
+    const j = await yhCall(`/yahoo/week?key=${encodeURIComponent(league.id)}&week=${w}&teams=${(expand||[]).filter(x=>x!=null).join(',')}`);
+    const mid = {}; (j.matchups||[]).forEach((pair, i) => pair.forEach(t => mid[t] = i));
+    (j.teams||[]).forEach(t => add(t.id, mid[t.id], +t.pts || 0, t.players ? t.players.map(p => ({id: yhToId(p) || 'y:'+p.yid, start: !BENCH_YH.includes(p.slot), pts: +p.pts || 0, name: p.name, pos: p.pos})) : null));
+    return out;
+  }
+  return null;
+}
 
 /* ---------- Welcome: the first page for people without a league ---------- */
 function renderWelcome(){
