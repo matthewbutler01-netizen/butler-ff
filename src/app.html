@@ -59,7 +59,7 @@ main{padding-block:20px 48px}
 h1,h2,h3{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.03em;margin:0;text-wrap:balance;line-height:1.05}
 h1{font-size:34px;font-weight:800}
 h2{font-size:22px;font-weight:800}
-h3{font-size:16px;font-weight:600;letter-spacing:.06em}
+h3,h2.h3{font-size:16px;font-weight:600;letter-spacing:.06em}
 .lede{color:var(--muted);max-width:64ch;margin:6px 0 0}
 .head{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
 .head > div{min-width:0}
@@ -113,7 +113,7 @@ tr.tier td{padding:0;border-bottom:0;background:var(--bg)}
 /* panels */
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
-.panel h3{margin-bottom:10px}
+.panel h3,.panel .h3{margin-bottom:10px}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .note{font-size:12px;color:var(--muted);max-width:70ch}
@@ -188,8 +188,8 @@ tr.tier td{padding:0;border-bottom:0;background:var(--bg)}
 /* sleeper import */
 .steps{display:grid;gap:14px;margin-top:14px}
 .step{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
-.step h3{display:flex;gap:8px;align-items:center}
-.step h3 b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--font-data);font-size:12px;font-weight:500}
+.step h3,.step .h3{display:flex;gap:8px;align-items:center}
+.step h3 b,.step .h3 b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--font-data);font-size:12px;font-weight:500}
 .picklist{display:grid;gap:6px}
 .picklist button{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 11px;display:flex;gap:10px;align-items:center;min-width:0}
 .picklist button:hover{border-color:var(--accent)}
@@ -268,7 +268,7 @@ textarea.paste{width:100%;min-height:90px;border:1px solid var(--line);backgroun
 .wk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px;align-items:start;margin-bottom:14px}
 .wk-col{display:grid;gap:14px;min-width:0}
 .wk-h{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
-.wk-h h3{flex:1;margin:0}
+.wk-h h3,.wk-h .h3{flex:1;margin:0}
 .wk-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 .linkbtn{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;font-size:12px;margin-left:6px;cursor:pointer}
 .todos{list-style:none;margin:0;padding:0}
@@ -538,11 +538,11 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
       <p class="lede">Your best lineup for <span class="wkN">this week</span>, built from the consensus of fumble, Sleeper and ESPN projections, checked against the lineup you have set in Sleeper. Any decision can be opened below and judged every way: projections, recent form, usage, matchup, past games against this opponent, home and road splits, and last season.</p>
     </div></div>
     <div class="panel" id="lineupPanel">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;flex:1">Your <span class="wkN">this week</span> lineup</h3><span id="lineupLeague"></span><span id="lineupStatus" class="small muted"></span></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="h3" style="margin:0;flex:1">Your <span class="wkN">this week</span> lineup</h2><span id="lineupLeague"></span><span id="lineupStatus" class="small muted"></span></div>
       <div id="lineup" style="margin-top:10px"></div>
     </div>
     <div class="panel" id="comparePanel" style="margin-top:16px">
-      <h3 style="margin-bottom:10px">Compare players</h3>
+      <h2 class="h3" style="margin-bottom:10px">Compare players</h2>
       <div class="adder">
         <input id="ssInput" list="plist" placeholder="Add a player to compare" aria-label="Add a player to compare">
         <button class="btn" id="ssAdd">Add</button>
@@ -552,7 +552,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
     </div>
     <div style="margin-top:16px">
       <div class="panel">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1">My team</h3><button class="btn sm" id="openSleeper">Import from Sleeper</button></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 class="h3" style="margin:0;flex:1">My team</h2><button class="btn sm" id="openSleeper">Import from Sleeper</button></div>
         <div id="leagueBar"></div>
         <div class="adder" style="margin-top:8px"><input id="myInput" list="plist" placeholder="Add a player you roster" aria-label="Add a player you roster"><button class="btn" id="myAdd">Add</button></div>
         <ul id="myList" style="list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px"></ul>
@@ -571,10 +571,10 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
     <div class="toggle" role="group" aria-label="Team outlook" id="outlookT" hidden><button data-outlook="contend">Contending</button><button data-outlook="balanced">Balanced</button><button data-outlook="rebuild">Rebuilding</button></div>
     </div>
     <div class="grid2">
-      <div class="panel side"><h3>You give</h3>
+      <div class="panel side"><h2 class="h3">You give</h2>
         <div class="adder"><input id="tgIn" list="plistT" placeholder="Add a player or pick" aria-label="Add a player you give"><button class="btn" data-add="give">Add</button></div>
         <ul id="tgList"></ul><div class="total"><span>Trade value</span><span class="num" id="tgTot">0</span></div></div>
-      <div class="panel side"><h3>You get</h3>
+      <div class="panel side"><h2 class="h3">You get</h2>
         <div class="adder"><input id="ttIn" list="plistT" placeholder="Add a player or pick" aria-label="Add a player you get"><button class="btn" data-add="get">Add</button></div>
         <ul id="ttList"></ul><div class="total"><span>Trade value</span><span class="num" id="ttTot">0</span></div></div>
     </div>
@@ -618,10 +618,10 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
         </div>
       </div>
       <div class="grid2" style="margin-top:16px">
-        <div class="panel"><h3 id="dStatus">On the clock</h3><div id="dAvail"></div></div>
-        <div class="panel"><h3>Your roster</h3><div id="dMine"></div></div>
+        <div class="panel"><h2 class="h3" id="dStatus">On the clock</h2><div id="dAvail"></div></div>
+        <div class="panel"><h2 class="h3">Your roster</h2><div id="dMine"></div></div>
       </div>
-      <div class="panel" style="margin-top:16px"><h3>Board</h3><div class="board-scroll" style="overflow-x:auto;margin-top:6px" aria-label="Draft board"><div id="dBoard" class="board"></div></div></div>
+      <div class="panel" style="margin-top:16px"><h2 class="h3">Board</h2><div class="board-scroll" style="overflow-x:auto;margin-top:6px" aria-label="Draft board"><div id="dBoard" class="board"></div></div></div>
     </div>
     <div id="dCheat" hidden>
       <div class="panel"><div class="cheat" id="cheat"></div></div>
@@ -1180,7 +1180,7 @@ function renderSS(){
       return `<td class="${lead?'lead':''}"><div class="lv num">${x.show}</div>${x.note?`<div class="ln">${x.note}</div>`:''}</td>`; }).join('');
     return `<tr class="${k==='consensus'?'cons':''}"><th scope="row"><div>${label}</div><div class="ln">${hint}</div></th>${cells}</tr>`;
   }).join('');
-  const table = `<h3 style="margin-top:18px">Every angle</h3>
+  const table = `<h2 class="h3" style="margin-top:18px">Every angle</h2>
     <div class="frame lens" style="margin-top:8px"><table><thead><tr><th><span class="sr">Measure</span></th>${ps.map(p=>`<th>${esc(p.n)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
     ${CFG.outside && OUT.status==='done' && (!OUT.sleeper || !OUT.espn) ? `<p class="note" style="margin-top:6px">${[!OUT.sleeper&&'Sleeper',!OUT.espn&&'ESPN'].filter(Boolean).join(' and ')} projections couldn't be loaded${EMBED.charAt(0)==='{'?' in this copy. They load on the hosted site.':'. Reload to try again.'}</p>`:''}
     <p class="note" style="margin-top:6px">${CFG.outside ? "Sleeper and ESPN projections load straight from those sites in your browser and are rescored to your league's settings. " : ''}Highlighted cells lead that row; the lens count uses the consensus projection plus the six history and matchup rows.</p>`;
@@ -1456,7 +1456,7 @@ function renderLive(pb, L_){
       </div>
       <div class="wk-need">${p!=null?`<b class="wk-pct">${f0(p*100)}%</b>`:''}<span>${liveHeadline(L_)}</span></div>
     </div>
-    <div class="panel" style="margin-top:14px"><div class="wk-h"><h3>How the week is going</h3><button class="btn alt sm" id="wkLive2">Refresh</button></div>
+    <div class="panel" style="margin-top:14px"><div class="wk-h"><h2 class="h3">How the week is going</h2><button class="btn alt sm" id="wkLive2">Refresh</button></div>
       <ol class="tl">${steps}</ol>
       ${out.length?`<p class="small muted" style="margin:6px 0 0">Not playing this week: ${out.map(r=>`${esc(r.n)} (${sideName(r.side).toLowerCase()==='you'?'yours':'theirs'}${r.empty?'':', bye'})`).join(', ')}.</p>`:''}
       <p class="note" style="margin-top:8px">Gray numbers are projections for players who haven't played yet. Live points from Sleeper, refreshed every minute. Win chance uses the points already scored plus fumble's projection for the part of each game still to play.</p>
@@ -1504,14 +1504,14 @@ function renderPregame(pb){
         ${open ? `<div class="small" style="margin-top:6px">${m.detail}</div><ul class="why">${m.why.map(w=>`<li>${w}</li>`).join('')}</ul>${m.alts && m.alts.length?`<div class="small muted">Also worth a look: ${m.alts.map(x=>`${esc(x.n)} (${x.p}, ${esc(x.t)})`).join(', ')}.</div>`:''}` : ''}
         ${done?'':`<div class="todo-acts">${m.review?`<button class="btn sm" data-pbreview="${esc(m.key)}">Review</button>`:''}<button class="btn alt sm" data-pbwhy="${esc(m.key)}">${open?'Hide why':'Why'}</button></div>`}
       </div></li>`; }).join('');
-  const todo = `<div class="panel"><div class="wk-h"><h3>Do these</h3><span class="small muted num">${all.length ? `${all.length-doneN} of ${all.length} left` : ''}</span></div>
+  const todo = `<div class="panel"><div class="wk-h"><h2 class="h3">Do these</h2><span class="small muted num">${all.length ? `${all.length-doneN} of ${all.length} left` : ''}</span></div>
       ${all.length ? `<ul class="todos">${items}</ul>` : `<p class="muted" style="margin:6px 0 0">Nothing to do: ${pb.noSleeperLineup ? 're-import to compare with your Sleeper lineup' : 'your lineup is set'}.</p>`}
       ${pb.moves.length > 3 ? `<p class="small muted" style="margin:8px 0 0">Also: ${pb.moves.slice(3).map(m=>m.title).join('; ')}.</p>` : ''}
       <div class="wk-foot small muted">fumble confidence <span class="pill ${pb.conf}">${pb.conf}</span>${pb.confWhy.length?` · ${pb.confWhy.join('; ')}`:''} <button class="linkbtn" id="pbDismissAll">Hide moves</button></div></div>`;
   const brief = pb.brief.filter(b => b.sev!=='done').slice(0, 4);
-  const heads = brief.length ? `<div class="panel"><h3 style="margin-bottom:8px">Heads up</h3><ul class="brief">${brief.map(b=>`<li><span class="dot ${b.sev}" aria-hidden="true"></span><span>${b.html}</span></li>`).join('')}</ul></div>` : '';
+  const heads = brief.length ? `<div class="panel"><h2 class="h3" style="margin-bottom:8px">Heads up</h2><ul class="brief">${brief.map(b=>`<li><span class="dot ${b.sev}" aria-hidden="true"></span><span>${b.html}</span></li>`).join('')}</ul></div>` : '';
   // ----- your lineup, with kickoffs -----
-  const lineup = `<div class="panel"><div class="wk-h"><h3>Your lineup</h3><a class="small" href="#startsit">Start / Sit</a></div>
+  const lineup = `<div class="panel"><div class="wk-h"><h2 class="h3">Your lineup</h2><a class="small" href="#startsit">Start / Sit</a></div>
       <div class="lu">${pb.L.rows.map(r => { const p = r.p, k = p && kickAt(p.t);
         return `<div class="lu-row"><span class="lu-slot num">${esc(r.lbl)}</span><span class="lu-nm">${p?`<b>${esc(p.n)}</b> <span class="meta">${esc(p.t)}</span>${injTag(p)}`:'<span class="muted">Empty</span>'}</span><span class="lu-k num">${p ? (k ? esc(kickShort(k)) : 'BYE') : ''}</span><span class="num lu-p">${p?f1(pb.L.proj.get(p.id)):''}</span></div>`; }).join('')}</div>
       <p class="note" style="margin-top:6px">fumble's best lineup from your roster. Times are kickoffs in your time zone.</p></div>`;
@@ -1523,13 +1523,13 @@ function renderPregame(pb){
     const others = Object.values(groups).filter(g => g.length===2 && !g.some(x=>x.rid===league.myRid)).map(([a,b]) => {
       const A = teamProj(a.starters), B = teamProj(b.starters), q = phi((A.mu-B.mu)/Math.sqrt(A.sd**2+B.sd**2 || 1));
       return `<div class="ar"><div class="ar-r"><span>${esc(nm(a.rid))}</span><span class="num">${f1(A.mu)}</span></div><div class="ar-r muted"><span>${esc(nm(b.rid))}</span><span class="num">${f1(B.mu)}</span></div><div class="wpb"><i style="width:${Math.round(q*100)}%"></i></div></div>`; });
-    if(others.length) around = `<div class="panel"><div class="wk-h"><h3>Around the league</h3><a class="small" href="#league">All matchups</a></div><div class="ars">${others.join('')}</div></div>`;
+    if(others.length) around = `<div class="panel"><div class="wk-h"><h2 class="h3">Around the league</h2><a class="small" href="#league">All matchups</a></div><div class="ars">${others.join('')}</div></div>`;
   }
   // ----- your games -----
   const gm = new Map();
   ks.forEach(x => { const g = gameOf(x.p.t); if(!g) return; const key = g[0]+'@'+g[1]; if(!gm.has(key)) gm.set(key, {g, t:x.t, you:[], them:[]}); gm.get(key)[x.side].push(x.p); });
   const gamesH = [...gm.values()].sort((a,b)=>a.t-b.t).map(G => `<div class="gc"><div class="num small muted">${esc(kickShort(new Date(G.t)))}</div><div class="gc-g">${esc(G.g[0])} @ ${esc(G.g[1])}</div><div class="small muted">${G.you.length?G.you.map(p=>esc(lastName(p.n))).join(', '):''}${G.you.length&&G.them.length?' · ':''}${G.them.length?'theirs: '+G.them.map(p=>esc(lastName(p.n))).join(', '):''}</div></div>`).join('');
-  const games = gamesH ? `<div><h3 style="margin:4px 0 8px">Your games</h3><div class="gcs">${gamesH}</div></div>` : '';
+  const games = gamesH ? `<div><h2 class="h3" style="margin:4px 0 8px">Your games</h2><div class="gcs">${gamesH}</div></div>` : '';
   return hero + `<div class="wk-grid"><div class="wk-col">${todo}${heads}</div><div class="wk-col">${lineup}${around}</div></div>${games}`;
 }
 function renderPlaybook(fromLive){
@@ -1718,7 +1718,7 @@ async function renderReport(){
   const g = G.find(x=>x.w===RC.week);
   const callRows = g.calls.map(c => { const v = !c.b ? 'push' : c.sa > c.sb ? 'ok' : c.sa < c.sb ? 'no' : 'push';
     return `<tr><td style="white-space:normal">Start <b>${esc(g.nm(c.a))}</b>${c.b?` over ${esc(g.nm(c.b))}`:' in an empty spot'}<div class="small muted">Projected ${f1(c.ja)}${c.b?` vs ${c.jb>0.05?f1(c.jb):'not expected to play'}`:''}</div></td><td class="r num">${f1(c.sa)}</td><td class="r num">${c.b?f1(c.sb):'–'}</td><td><span class="verdict-${v}">${v==='ok'?'Right':v==='no'?'Wrong':'Even'}</span></td></tr>`; }).join('');
-  const detail = `<div class="panel" style="margin-top:16px"><h3>Week ${g.w}${g.opp!=null?` vs ${esc(g.oppName)}`:''}</h3>
+  const detail = `<div class="panel" style="margin-top:16px"><h2 class="h3">Week ${g.w}${g.opp!=null?` vs ${esc(g.oppName)}`:''}</h2>
     <p style="margin:8px 0 0">You scored <b class="num">${f1(g.yours)}</b>${g.opp!=null?` and ${g.won?'won':'lost'} (${f1(g.yours)}–${f1(g.opp)})`:''}. fumble's lineup would have scored <b class="num">${f1(g.butler)}</b>${g.butlerWon!=null && g.butlerWon!==g.won?`, which would have ${g.butlerWon?'won':'lost'} the matchup`:''}. The best lineup your roster could have fielded scored <b class="num">${f1(g.best)}</b>.${g.benchMiss && g.benchMiss.pts>0?` Biggest points left on your bench: ${esc(g.benchMiss.name)} (${f1(g.benchMiss.pts)}).`:''}</p>
     ${g.calls.length ? `<div class="frame" style="margin-top:12px"><table><thead><tr><th>Where fumble disagreed with your lineup</th><th class="r">Scored</th><th class="r">Instead of</th><th>Call</th></tr></thead><tbody>${callRows}</tbody></table></div>`
       : `<p class="small muted" style="margin:10px 0 0">fumble would have started the same ${g.agreed} players you did.</p>`}
@@ -2334,8 +2334,8 @@ function renderWeek(fromLive){
     ? `<ul class="slate">${rows}</ul>${byes.length?`<p class="small muted" style="margin:10px 0 0">On bye: ${byes.map(esc).join(', ')}${byeMine.length?` · <b>yours on bye:</b> ${byeMine.map(p=>esc(p.n)).join(', ')}`:''}</p>`:''}
        <p class="note" style="margin-top:6px">Kickoff times are in your time zone. Final scores update about hourly.</p>`
     : `<div class="empty">The NFL schedule for Week ${M.week} shows up after the next data update.</div>`;
-  el.innerHTML = head + `<div class="panel"><h3>League matchups</h3>${board}</div>
-    <div class="panel" style="margin-top:16px"><h3>NFL games</h3>${slate}</div>`;
+  el.innerHTML = head + `<div class="panel"><h2 class="h3">League matchups</h2>${board}</div>
+    <div class="panel" style="margin-top:16px"><h2 class="h3">NFL games</h2>${slate}</div>`;
 }
 
 /* ---------- routing / render ---------- */
