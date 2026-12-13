@@ -552,7 +552,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
     </div>
     <div style="margin-top:16px">
       <div class="panel">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 class="h3" style="margin:0;flex:1">My team</h2><button class="btn sm" id="openSleeper">Import from Sleeper</button></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 class="h3" style="margin:0;flex:1">My team</h2><button class="btn sm" id="openSleeper">Import from Sleeper</button><button class="btn alt sm" id="openEspn">ESPN</button></div>
         <div id="leagueBar"></div>
         <div class="adder" style="margin-top:8px"><input id="myInput" list="plist" placeholder="Add a player you roster" aria-label="Add a player you roster"><button class="btn" id="myAdd">Add</button></div>
         <ul id="myList" style="list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px"></ul>
@@ -672,9 +672,15 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 </div></div>
 
 <div class="scrim" id="slScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="slH">
-  <div class="dh"><h2 id="slH" style="flex:1">Import from Sleeper</h2><button class="x" id="closeSleeper" aria-label="Close">✕</button></div>
+  <div class="dh"><h2 id="slH" style="flex:1">Import from Sleeper</h2><button class="btn alt sm" id="openEspn2">On ESPN?</button><button class="x" id="closeSleeper" aria-label="Close">✕</button></div>
   <p class="note">Brings in your roster, every team's roster in the league (so the waiver wire shows who's really available) and, if you like, your league's scoring and lineup settings. Sleeper's league pages are public, so no sign-in is needed. Saved in this browser only.</p>
   <div id="slBody"></div>
+</div></div>
+
+<div class="scrim" id="esScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="esH">
+  <div class="dh"><h2 id="esH" style="flex:1">Import from ESPN</h2><button class="x" id="closeEspn" aria-label="Close">✕</button></div>
+  <p class="note">Brings in your roster, every team's roster (so the waiver wire shows who's really available), this week's matchups and your league's scoring and lineup settings. Works with public ESPN leagues: the league manager can make a league public under League Settings, Basic Settings, "Make League Viewable to Public". Private leagues need an ESPN sign-in, which fumble can't use.</p>
+  <div id="esBody"></div>
 </div></div>
 
 <script id="data" type="application/json">__DATA__</script>
@@ -1302,15 +1308,15 @@ function buildPlaybook(){
       const urgent = swaps.some(({b}) => b && !playing(b)) || empties;
       const first = swaps[0];
       pb.moves.push({key:'lineup', cat:'Fix your lineup', sev: urgent ? 'red' : 'green', impact: gain, rank: gain + (urgent ? 5 : 0),
-        title: swaps.length===1 ? `Start ${esc(first.a.n)}${first.b?` over ${esc(first.b.n)}`:''}` : `Make ${swaps.length} lineup changes in Sleeper`,
+        title: swaps.length===1 ? `Start ${esc(first.a.n)}${first.b?` over ${esc(first.b.n)}`:''}` : `Make ${swaps.length} lineup changes in ${PLAT()}`,
         detail: swaps.map(({a,b}) => `Start ${esc(a.n)}${b?`, bench ${esc(b.n)}${!b.opp?' (bye)':NOPLAY.includes(b.tag)?' ('+TAGW[b.tag]+')':L.proj.get(a.id)-cons(b)<0.75?' (toss-up)':''}`:' in your empty spot'}`).join('. ') + '.',
         why: swaps.flatMap(({a,b}) => b ? [`<b>${esc(a.n)} over ${esc(b.n)}:</b> ` + reasons(a,b).join(' ')] : [`<b>${esc(a.n)}:</b> fills an empty lineup spot.`]),
         conf: swaps.every(({a,b}) => !b || !playing(b) || L.proj.get(a.id) - cons(b) >= 2) ? 'High' : swaps.some(({a,b}) => b && playing(b) && L.proj.get(a.id) - cons(b) < 0.75) ? 'Low' : 'Medium',
         review: {view:'startsit', ss: first.b ? [first.a.id, first.b.id] : null}, ids: swaps.flatMap(({a,b}) => b ? [a.id, b.id] : [a.id])});
-      swaps.filter(({b}) => b && !playing(b)).forEach(({a,b}) => pb.brief.push({sev:'red', html:`${esc(b.n)} is in your Sleeper lineup but is ${!b.opp?'on bye':TAGW[b.tag]}. Start ${esc(a.n)} instead.`}));
+      swaps.filter(({b}) => b && !playing(b)).forEach(({a,b}) => pb.brief.push({sev:'red', html:`${esc(b.n)} is in your ${PLAT()} lineup but is ${!b.opp?'on bye':TAGW[b.tag]}. Start ${esc(a.n)} instead.`}));
       swaps.filter(({b}) => b && playing(b)).forEach(({a,b}) => { const d = L.proj.get(a.id)-cons(b);
         pb.brief.push(d < 0.75 ? {sev:'yellow', html:`${esc(a.n)} vs ${esc(b.n)} is a toss-up (${f1(d)} apart). Either is fine.`} : {sev:'green', html:`${esc(a.n)} is a better start than ${esc(b.n)} (+${f1(d)}).`}); });
-      if(empties) pb.brief.push({sev:'red', html:`${empties} lineup spot${empties>1?'s are':' is'} empty in Sleeper.`});
+      if(empties) pb.brief.push({sev:'red', html:`${empties} lineup spot${empties>1?'s are':' is'} empty in ${PLAT()}.`});
     }
   } else if(roster.length){
     pb.noSleeperLineup = true;
@@ -1489,7 +1495,7 @@ function renderPregame(pb){
         <div class="wk-vs">${pb.opp?`<b class="wk-pct">${f0(pb.pOpp*100)}%</b><span>to win</span>`:'VS'}</div>
         <div class="r"><div class="wk-tn">${pb.opp?`${esc(pb.opp.name)}${pb.opp.rec?' · '+esc(pb.opp.rec):''}`:'Opponent'}</div><div class="wk-big num">${pb.opp?f1(pb.opp.mu):'–'}</div></div>
       </div>
-      <p class="wk-line">${pb.opp ? line : (league.direct ? 'Your opponent shows up after the next sync with Sleeper.' : 'Your opponent and win chance show up with the one-click Sleeper import on the hosted site.')}${pb.pMed!=null?` <span class="wk-med">Beat the median: ${f0(pb.pMed*100)}%</span>`:''}</p>
+      <p class="wk-line">${pb.opp ? line : (league.direct || league.src==='espn' ? `Your opponent shows up after the next sync with ${PLAT()}.` : 'Your opponent and win chance show up with the one-click Sleeper import on the hosted site.')}${pb.pMed!=null?` <span class="wk-med">Beat the median: ${f0(pb.pMed*100)}%</span>`:''}</p>
     </div>`;
   if(dismissedAll) return hero + `<div class="panel" style="margin-top:14px"><p style="margin:0">You hid this week's moves. <button class="btn alt sm" id="pbRestore">Show them again</button></p></div>`;
   // ----- do these: the top three moves, as a checklist -----
@@ -1505,7 +1511,7 @@ function renderPregame(pb){
         ${done?'':`<div class="todo-acts">${m.review?`<button class="btn sm" data-pbreview="${esc(m.key)}">Review</button>`:''}<button class="btn alt sm" data-pbwhy="${esc(m.key)}">${open?'Hide why':'Why'}</button></div>`}
       </div></li>`; }).join('');
   const todo = `<div class="panel"><div class="wk-h"><h2 class="h3">Do these</h2><span class="small muted num">${all.length ? `${all.length-doneN} of ${all.length} left` : ''}</span></div>
-      ${all.length ? `<ul class="todos">${items}</ul>` : `<p class="muted" style="margin:6px 0 0">Nothing to do: ${pb.noSleeperLineup ? 're-import to compare with your Sleeper lineup' : 'your lineup is set'}.</p>`}
+      ${all.length ? `<ul class="todos">${items}</ul>` : `<p class="muted" style="margin:6px 0 0">Nothing to do: ${pb.noSleeperLineup ? `re-import to compare with your ${PLAT()} lineup` : 'your lineup is set'}.</p>`}
       ${pb.moves.length > 3 ? `<p class="small muted" style="margin:8px 0 0">Also: ${pb.moves.slice(3).map(m=>m.title).join('; ')}.</p>` : ''}
       <div class="wk-foot small muted">fumble confidence <span class="pill ${pb.conf}">${pb.conf}</span>${pb.confWhy.length?` · ${pb.confWhy.join('; ')}`:''} <button class="linkbtn" id="pbDismissAll">Hide moves</button></div></div>`;
   const brief = pb.brief.filter(b => b.sev!=='done').slice(0, 4);
@@ -1682,6 +1688,7 @@ async function renderReport(){
   const head = `<div class="pb-head"><div><div class="eyebrow">Report Card${league ? ' · '+esc(league.name) : ''}</div><h1>How fumble's advice did</h1>
     <p class="lede">Each week, the lineup fumble would have set from projections made before kickoff, scored with what actually happened in your league. fumble is graded against your lineups and against the best lineup your roster could have fielded.</p></div><span class="spacer"></span>${leagueSelect()}</div>`;
   if(!league || !roster.length){ el.innerHTML = head + `<div class="panel"><div class="empty">Import your Sleeper league to see fumble's report card for your team.<div style="margin-top:10px"><button class="btn" id="openSleeper4">Import from Sleeper</button></div></div></div>`; return; }
+  if(league.src==='espn'){ el.innerHTML = head + `<div class="panel"><div class="empty">The report card reads your past matchups from Sleeper, so it isn't available for ESPN leagues yet.</div></div>`; return; }
   if(!league.direct || !(await slProbe)){ el.innerHTML = head + `<div class="panel"><div class="empty">The report card reads your past matchups from Sleeper, which works on the hosted site with one-click import.</div></div>`; return; }
   if(RC.leagueId !== league.id){ RC.grades = null; RC.week = null; RC.leagueId = league.id; }
   if(!RC.grades){
@@ -1772,7 +1779,7 @@ function renderMine(){
   const fmt = (p) => `${p.opp?(p.home?'vs ':'@ ')+esc(p.opp):'bye'}`;
   const rows = L.rows.map(r => {
     if(!r.p) return `<tr><td class="slotc">${r.lbl}</td><td colspan="4"><span class="muted">Nobody available: check the waiver wire</span></td></tr>`;
-    const status = !slIds ? '' : slIds.has(r.p.id) ? '<span class="okc">Set in Sleeper</span>' : '<span class="chg">Start in Sleeper</span>';
+    const status = !slIds ? '' : slIds.has(r.p.id) ? `<span class="okc">Set in ${PLAT()}</span>` : `<span class="chg">Start in ${PLAT()}</span>`;
     const call = r.margin==null ? '<span class="muted">No bench option</span>' : r.margin < 2 ? `<span class="call-close">Close call</span> <span class="small muted">by ${f1(r.margin)}</span>` : `<span class="call-clear">Clear</span> <span class="small muted">by ${f1(r.margin)}</span>`;
     return `<tr>
       <td class="slotc">${r.lbl}</td>
@@ -1789,17 +1796,17 @@ function renderMine(){
     const toBench = sl.filter(x=>x.id && !recIds.has(x.id)).map(x=>BY[x.id]).filter(Boolean);
     const empty = sl.filter(x=>!x.raw || x.raw==='0').length;
     const unknown = sl.filter(x=>x.raw && x.raw!=='0' && !x.id).length;
-    summary += `<div><span class="small muted">Your Sleeper lineup</span><br><b>${f1(slTotal)}</b></div>`;
+    summary += `<div><span class="small muted">Your ${PLAT()} lineup</span><br><b>${f1(slTotal)}</b></div>`;
     const bad = sl.map(x=>x.id && BY[x.id]).filter(p=>p && (!p.opp || NOPLAY.includes(p.tag)));
     if(toStart.length || toBench.length || empty){
-      changes = `<div class="callout" style="margin-top:12px"><b>Make ${toStart.length||empty} change${(toStart.length||empty)===1?'':'s'} in Sleeper</b> for about <span class="num">${f1(Math.max(0,L.total-slTotal))}</span> more projected points.
+      changes = `<div class="callout" style="margin-top:12px"><b>Make ${toStart.length||empty} change${(toStart.length||empty)===1?'':'s'} in ${PLAT()}</b> for about <span class="num">${f1(Math.max(0,L.total-slTotal))}</span> more projected points.
         ${toStart.length?` Start ${toStart.map(p=>esc(p.n)).join(', ')}.`:''}${toBench.length?` Bench ${toBench.map(p=>`${esc(p.n)}${!p.opp?' (bye)':NOPLAY.includes(p.tag)?' ('+p.tag+')':''}`).join(', ')}.`:''}${empty?` ${empty} lineup spot${empty>1?'s are':' is'} empty in Sleeper.`:''}
-        ${bad.length?`<br><span class="small">Heads up: ${bad.map(p=>esc(p.n)).join(', ')} ${bad.length>1?'are':'is'} in your Sleeper lineup but ${bad.length>1?"aren't":"isn't"} playing.</span>`:''}</div>`;
+        ${bad.length?`<br><span class="small">Heads up: ${bad.map(p=>esc(p.n)).join(', ')} ${bad.length>1?'are':'is'} in your ${PLAT()} lineup but ${bad.length>1?"aren't":"isn't"} playing.</span>`:''}</div>`;
     } else {
-      changes = `<div class="callout" style="margin-top:12px;border-left-color:var(--good)"><b>Your Sleeper lineup is already the best one.</b>${unknown?` ${unknown} starter${unknown>1?'s have':' has'} no projection here.`:''}</div>`;
+      changes = `<div class="callout" style="margin-top:12px;border-left-color:var(--good)"><b>Your ${PLAT()} lineup is already the best one.</b>${unknown?` ${unknown} starter${unknown>1?'s have':' has'} no projection here.`:''}</div>`;
     }
   } else if(league){
-    changes = `<p class="note" style="margin-top:10px">Re-import from Sleeper to compare with the lineup you have set there.</p>`;
+    changes = `<p class="note" style="margin-top:10px">Re-import from ${PLAT()} to compare with the lineup you have set there.</p>`;
   } else {
     changes = `<p class="note" style="margin-top:10px">Import your team from Sleeper to check this against the lineup you have set there.</p>`;
   }
@@ -2227,7 +2234,7 @@ function renderLeagueBar(){
   if(!league){ el.innerHTML=''; return; }
   const when = new Date(league.at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
   const n = Object.keys(LEAGUES).length;
-  el.innerHTML = `<div class="leaguebar"><span class="tag BYE" style="margin:0">Sleeper</span>${n>1 ? leagueSelect() : `<span><b>${esc(league.name)}</b></span>`}<span class="muted">synced ${esc(when)}</span>${league.direct && slDirect ? '<button class="btn alt sm" id="slRefresh">Refresh</button>' : '<button class="btn alt sm" id="openSleeper2">Re-import</button>'}<button class="btn alt sm" id="slAddLeague">Add a league</button><button class="btn alt sm" id="slForget">Remove</button></div>`;
+  el.innerHTML = `<div class="leaguebar"><span class="tag BYE" style="margin:0">${PLAT()}</span>${n>1 ? leagueSelect() : `<span><b>${esc(league.name)}</b></span>`}<span class="muted">synced ${esc(when)}</span>${league.src==='espn' ? '<button class="btn alt sm" id="esRefresh">Refresh</button>' : league.direct && slDirect ? '<button class="btn alt sm" id="slRefresh">Refresh</button>' : '<button class="btn alt sm" id="openSleeper2">Re-import</button>'}<button class="btn alt sm" id="slAddLeague">Add a league</button><button class="btn alt sm" id="slForget">Remove</button></div>`;
 }
 function openSleeper(){ SL.msg=''; SL.msgKind=''; slRender(); $('#slScrim').hidden=false; }
 slProbe.then(d => { if(d){ renderLeagueBar(); if(view==='waivers') loadTrending(); } });
@@ -2343,6 +2350,7 @@ const VIEWS = ['welcome','week','league','tools','report','rankings','startsit',
 // which bottom/top tab each view lives under
 const TAB_OF = {week:'week', league:'league', report:'league', rankings:'rankings', tools:'tools', startsit:'tools', trade:'tools', waivers:'tools', draft:'tools'};
 let view = 'rankings';
+const PLAT = () => league && league.src==='espn' ? 'ESPN' : 'Sleeper';
 const homeView = () => league ? 'week' : roster.length ? 'rankings' : 'welcome';
 function show(v){
   if(v==='playbook' || v==='gameplan') v = 'week';  // old links and bookmarks
@@ -2353,6 +2361,133 @@ function show(v){
   renderView();
 }
 
+
+
+/* ---------- ESPN import (public leagues) ----------
+   One read of ESPN's public league API. Players map to fumble ids through ESPN's ids (D.es), then by name, team and position;
+   defenses map by NFL team. ESPN doesn't know who you are without a sign-in, so you pick your team once. */
+const ES_TEAM = {1:'ATL',2:'BUF',3:'CHI',4:'CIN',5:'CLE',6:'DAL',7:'DEN',8:'DET',9:'GB',10:'TEN',11:'IND',12:'KC',13:'LV',14:'LA',15:'MIA',16:'MIN',17:'NE',18:'NO',19:'NYG',20:'NYJ',21:'PHI',22:'ARI',23:'PIT',24:'LAC',25:'SF',26:'SEA',27:'TB',28:'WAS',29:'CAR',30:'JAX',33:'BAL',34:'HOU'};
+const ES_POS = {1:'QB',2:'RB',3:'WR',4:'TE',5:'K',16:'DST'};
+// lineup slots: label used by fumble's lineup check (Sleeper's names), and fumble's settings key
+const ES_SLOT = {0:['QB','QB'],2:['RB','RB'],4:['WR','WR'],6:['TE','TE'],23:['FLEX','FLEX'],7:['SUPER_FLEX','SFLEX'],17:['K','K'],16:['DEF','DST'],3:['FLEX','FLEX'],5:['FLEX','FLEX'],1:['QB','QB']};
+const ES = {msg:'', kind:'', busy:false, data:null, lid:''};
+const nameKey = n => String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').replace(/[^a-z]/g,'');
+let ES_BYNAME = null;
+function esToId(pl){
+  if(!pl) return null;
+  const id = D.es[String(pl.id)]; if(id && BY[id]) return id;
+  const pos = ES_POS[pl.defaultPositionId], team = ES_TEAM[pl.proTeamId];
+  if(pos==='DST' || pl.id < 0){ const t = team || ES_TEAM[-pl.id - 16000]; return t && BY['DST-'+t] ? 'DST-'+t : null; }
+  if(!ES_BYNAME){ ES_BYNAME = {}; ALL.forEach(p => { if(p.kind!=='pick') (ES_BYNAME[nameKey(p.n)] = ES_BYNAME[nameKey(p.n)] || []).push(p); }); }
+  const c = (ES_BYNAME[nameKey(pl.fullName)] || []).filter(p => !pos || p.p===pos);
+  return (c.find(p => p.t===team) || (c.length===1 ? c[0] : null) || {}).id || null;
+}
+function esParseId(raw){ raw = String(raw||'').trim(); const m = raw.match(/leagueId=(\d+)/i) || raw.match(/^(\d{4,12})$/); return m ? m[1] : null; }
+async function esGet(lid){
+  const views = ['mTeam','mRoster','mSettings','mMatchupScore'].map(v=>'view='+v).join('&');
+  const r = await fetch(`https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${M.season}/segments/0/leagues/${lid}?${views}&scoringPeriodId=${M.week}`, {credentials:'omit'});
+  if(r.status===401 || r.status===403) throw Object.assign(new Error('private'), {code:'private'});
+  if(r.status===404) throw Object.assign(new Error('notfound'), {code:'notfound'});
+  if(!r.ok) throw Object.assign(new Error('http '+r.status), {code:'net'});
+  const j = await r.json(); if(!j || !Array.isArray(j.teams)) throw Object.assign(new Error('shape'), {code:'shape'});
+  return j;
+}
+const esTeamName = (t, members) => { const own = (members||[]).find(m => (t.owners||[]).includes(m.id) || m.id===t.primaryOwner);
+  return t.name || [t.location, t.nickname].filter(Boolean).join(' ').trim() || (own && own.displayName) || t.abbrev || ('Team '+t.id); };
+function esLeagueFrom(j, myTid){
+  const teams = j.teams || [], mine = teams.find(t => t.id===myTid);
+  if(!mine) throw Object.assign(new Error('noteam'), {code:'noteam'});
+  const set = j.settings || {}, rs = set.rosterSettings || {}, sc = set.scoringSettings || {};
+  const ent = t => ((t.roster && t.roster.entries) || []);
+  const pid = e => esToId(e.playerPoolEntry && e.playerPoolEntry.player ? Object.assign({}, e.playerPoolEntry.player, {id: e.playerPoolEntry.player.id ?? e.playerId}) : {id: e.playerId});
+  const starters = t => ent(t).filter(e => ![20,21,24].includes(e.lineupSlotId));
+  const period = (j.status && j.status.currentMatchupPeriod) || j.scoringPeriodId || M.week;
+  const sched = (j.schedule || []).filter(m => m.matchupPeriodId===period);
+  const midOf = {}; sched.forEach((m,i) => { [m.home, m.away].forEach(x => { if(x && x.teamId!=null) midOf[x.teamId] = m.id ?? i; }); });
+  const rec = t => (t.record && t.record.overall) || {};
+  let unmatched = 0;
+  const myIds = ent(mine).map(e => { const id = pid(e); if(!id) unmatched++; return id; }).filter(Boolean);
+  const lg = {
+    id: String(j.id || ES.lid), src: 'espn', name: set.name || 'ESPN league', team: esTeamName(mine, j.members), at: Date.now(), direct: false,
+    myRid: mine.id, teams: Object.fromEntries(teams.map(t => [t.id, {name: esTeamName(t, j.members), w: +rec(t).wins||0, l: +rec(t).losses||0, f: +rec(t).pointsFor||0}])),
+    taken: Array.from(new Set(teams.flatMap(t => ent(t).map(pid)).filter(Boolean))),
+    taxi: [], reserve: ent(mine).filter(e => e.lineupSlotId===21).map(pid).filter(Boolean),
+    starters: starters(mine).sort((a,b)=>a.lineupSlotId-b.lineupSlotId).map(e => ({slot: (ES_SLOT[e.lineupSlotId]||[''])[0], raw: String(e.playerId), id: pid(e)})),
+    week: M.week, matchups: teams.filter(t => midOf[t.id]!=null).map(t => ({rid: t.id, mid: midOf[t.id], starters: starters(t).map(pid)})),
+    median: false,
+    faab: set.acquisitionSettings && set.acquisitionSettings.isUsingAcquisitionBudget ? {budget: +set.acquisitionSettings.acquisitionBudget||0, used: +((mine.transactionCounter||{}).acquisitionBudgetSpent)||0} : null,
+    record: {w: +rec(mine).wins||0, l: +rec(mine).losses||0, t: +rec(mine).ties||0}, picks: []
+  };
+  // settings: lineup slots, scoring, league size and type
+  const out = {QB:0,RB:0,WR:0,TE:0,FLEX:0,SFLEX:0,K:0,DST:0,BENCH:0};
+  Object.entries(rs.lineupSlotCounts || {}).forEach(([k, n]) => { n = +n||0; if(+k===20) out.BENCH += n; else if(ES_SLOT[k]) out[ES_SLOT[k][1]] += n; });
+  const item = id => (sc.scoringItems || []).find(x => x.statId===id);
+  const recI = item(53), ptdI = item(4), intI = item(20);
+  if(recI){ out.rec = +recI.points||0; const te = recI.pointsOverrides && recI.pointsOverrides['6']; if(te!=null) out.tep = Math.max(0, +te - out.rec); }
+  if(ptdI) out.ptd = +ptdI.points;
+  if(intI) out.int = +intI.points;
+  out.teams = +set.size || teams.length;
+  out.ltype = (set.draftSettings && +set.draftSettings.keeperCount > 0) ? 'keeper' : 'redraft';
+  if(!Object.values(rs.lineupSlotCounts||{}).length) ['QB','RB','WR','TE','FLEX','SFLEX','K','DST','BENCH'].forEach(k => delete out[k]);
+  return {league: lg, roster: Array.from(new Set(myIds)), S: out, unmatched};
+}
+async function esImport(lid, myTid, background, refresh){
+  if(!background){ ES.busy = true; ES.msg = refresh ? '' : 'Importing…'; ES.kind=''; if(!refresh) esRender(); }
+  try{
+    const j = (!refresh && ES.data && ES.lid===lid) ? ES.data : await esGet(lid);
+    const x = esLeagueFrom(j, myTid);
+    const prevS = LEAGUES[x.league.id] ? LEAGUES[x.league.id].S : {};
+    const newS = Object.assign({}, DEF, {dmode: prevS.dmode || DEF.dmode}, x.S);
+    if(background && (!league || league.id !== x.league.id)){ LEAGUES[x.league.id] = {league: x.league, roster: x.roster, S: newS}; store.set('leagues', LEAGUES); return; }
+    roster = x.roster; store.set('roster', roster);
+    if(!background) setAuto(true);
+    league = x.league; store.set('league', league); store.set('esLeague', {lid, tid: myTid});
+    S = newS; store.set('settings', S); wwN = null;
+    if(!background && !refresh){ hidden = []; store.set('hidden', hidden); }
+    ES.msg = `Imported ${roster.length} players from “${league.name}”, every rostered player in the league, this week's matchups, and your scoring and lineup settings.${x.unmatched?` Skipped ${x.unmatched} player${x.unmatched>1?'s':''} fumble doesn't project.`:''}`; ES.kind = 'ok';
+    renderAll();
+  }catch(e){
+    if(background) return;
+    ES.msg = e.code==='private' ? "ESPN says this league is private. Ask your league manager to turn on “Make League Viewable to Public” (League Settings, Basic Settings), then try again."
+      : e.code==='notfound' ? `ESPN has no ${M.season} league with that ID. Check the link, or that the league has started its ${M.season} season.`
+      : e.code==='noteam' ? "That team isn't in this league anymore. Fetch the league again and pick your team."
+      : e.code==='shape' ? "ESPN sent something fumble doesn't recognize. Try again in a minute."
+      : "Couldn't reach ESPN. Check your connection and try again."; ES.kind = 'err';
+    if(refresh){ const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); el.innerHTML = `<span>${esc(ES.msg)}</span><button class="btn sm">OK</button>`; el.querySelector('button').onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.remove(), 9000); }
+  }finally{
+    if(!background){ ES.busy = false; esRender(); }
+  }
+}
+async function esFetch(){
+  const lid = esParseId($('#esLid').value);
+  if(!lid){ ES.msg = "That isn't an ESPN league link or ID. Open your league on ESPN and copy the address: it contains leagueId= and a number."; ES.kind='err'; esRender(); return; }
+  ES.lid = lid; ES.data = null; ES.busy = true; ES.msg = 'Looking up the league…'; ES.kind=''; esRender();
+  try{ ES.data = await esGet(lid); ES.msg = ''; }
+  catch(e){ ES.msg = e.code==='private' ? "ESPN says this league is private. Ask your league manager to turn on “Make League Viewable to Public” (League Settings, Basic Settings), then try again."
+      : e.code==='notfound' ? `ESPN has no ${M.season} league with that ID. Check the link, or that the league has started its ${M.season} season.`
+      : "Couldn't reach ESPN. Check your connection and try again."; ES.kind='err'; }
+  ES.busy = false; esRender();
+}
+function esRender(){
+  const b = $('#esBody'); if(!b) return;
+  const saved = store.get('esLeague', null), lidVal = ES.lid || (saved && saved.lid) || '';
+  const msg = ES.msg ? `<div class="msg ${ES.kind}" role="status">${esc(ES.msg)}</div>` : '';
+  let pick = '';
+  if(ES.data){
+    const j = ES.data, rec = t => (t.record && t.record.overall) || {};
+    pick = `<div class="step"><h3><b>2</b>Which team is yours?</h3><p class="small muted" style="margin:0">${esc((j.settings||{}).name||'ESPN league')} · ${(j.teams||[]).length} teams</p><div class="picklist">${(j.teams||[]).map(t => {
+      const top = ((t.roster&&t.roster.entries)||[]).map(e=>BY[esToId(Object.assign({}, (e.playerPoolEntry||{}).player||{}, {id: ((e.playerPoolEntry||{}).player||{}).id ?? e.playerId}))]).filter(Boolean).sort((a,b)=>(b.ros||0)-(a.ros||0)).slice(0,3);
+      return `<button data-esteam="${t.id}"><span class="grow"><b>${esc(esTeamName(t, j.members))}</b> <span class="meta">${+rec(t).wins||0}-${+rec(t).losses||0}</span><br><span class="small muted">${top.map(p=>esc(p.n)).join(', ')||'No players yet'}</span></span></button>`; }).join('')}</div></div>`;
+  }
+  b.innerHTML = `<div class="steps">
+    <div class="step"><h3><b>1</b>Your ESPN league</h3>
+      <p class="small muted" style="margin:0">Open your league on ESPN and copy the address from your browser. It looks like fantasy.espn.com/football/league?leagueId=123456. The league ID by itself works too.</p>
+      <div class="adder"><input id="esLid" placeholder="League link or ID" autocomplete="off" inputmode="url" value="${esc(lidVal)}" aria-label="ESPN league link or ID"><button class="btn" id="esFetch" ${ES.busy?'disabled':''}>${ES.busy && !ES.data ? 'Looking…' : 'Find league'}</button></div></div>
+    ${pick}${msg}</div>`;
+}
+function openEspn(){ ES.msg=''; ES.kind=''; esRender(); $('#esScrim').hidden = false; }
+document.addEventListener('click', e => { const t = e.target.closest('[data-esteam]'); if(!t || ES.busy) return; esImport(ES.lid, +t.dataset.esteam); });
+document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target && e.target.id==='esLid'){ e.preventDefault(); esFetch(); } });
 
 /* ---------- Welcome: the first page for people without a league ---------- */
 function renderWelcome(){
@@ -2373,8 +2508,8 @@ function renderWelcome(){
     <div class="eyebrow">Week ${M.week}${M.weekDates?' · '+esc(M.weekDates):''}</div>
     <h1>Fantasy football calls you can check</h1>
     <p class="lede">fumble projects every player from public play-by-play data, refreshes every hour, and turns it into lineup, waiver and trade advice for your team. Every call shows its numbers.</p>
-    <div class="w-cta"><button class="btn" id="openSleeper5">Import your Sleeper league</button><a class="btn alt" href="#rankings">Look around first</a></div>
-    <p class="small muted" style="margin:10px 0 0">Import only needs your Sleeper username: no password, nothing to install, and your league stays on this device.</p>
+    <div class="w-cta"><button class="btn" id="openSleeper5">Import your Sleeper league</button><button class="btn alt" id="openEspn3">Import from ESPN</button><a class="btn alt" href="#rankings">Look around first</a></div>
+    <p class="small muted" style="margin:10px 0 0">Sleeper needs only your username, ESPN only your league link: no password, nothing to install, and your league stays on this device.</p>
   </section>
 
   <h2 class="w-h2">This week at a glance</h2>
@@ -2393,7 +2528,7 @@ function renderWelcome(){
     <div><b>Fresh every hour</b><span>fumble checks for new data hourly and tells you what changed for your players since you last looked.</span></div>
     <div><b>No betting data</b><span>No lines, odds or sportsbook numbers are used anywhere in fumble.</span></div>
   </div>
-  <div class="w-cta w-end"><button class="btn" id="openSleeper6">Import your Sleeper league</button><span class="small muted">Not on Sleeper? Star players in <a href="#rankings">Players</a> to build your team by hand.</span></div>`;
+  <div class="w-cta w-end"><button class="btn" id="openSleeper6">Import your Sleeper league</button><span class="small muted">On ESPN? <button class="alink" id="openEspn4" style="color:var(--accent)">Import an ESPN league</button>. Elsewhere? Star players in <a href="#rankings">Players</a> to build your team by hand.</span></div>`;
 }
 
 /* ---------- Since you last checked: in-app alerts ----------
@@ -2532,6 +2667,10 @@ document.addEventListener('click', e => {
     case 'myAdd': { const id = BYLABEL[$('#myInput').value]; if(id && !isMine(id)) toggleMine(id); $('#myInput').value=''; break; }
     case 'openSleeper': openSleeper(); break;
     case 'closeSleeper': $('#slScrim').hidden=true; break;
+    case 'openEspn': case 'openEspn2': case 'openEspn3': case 'openEspn4': $('#slScrim').hidden=true; openEspn(); break;
+    case 'closeEspn': $('#esScrim').hidden=true; break;
+    case 'esFetch': esFetch(); break;
+    case 'esRefresh': esImport(league.id, league.myRid, false, true); break;
     case 'openSleeper2': openSleeper(); break;
     case 'slLidGo': slLeagueId(); break;
     case 'slFind': slFind(); break;
@@ -2558,7 +2697,7 @@ document.addEventListener('click', e => {
   }
 });
 ['#scrim','#setScrim','#slScrim','#credScrim'].forEach(id => $(id).addEventListener('click', e => { if(e.target===e.currentTarget) e.currentTarget.hidden = true; }));
-document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#scrim').hidden=true; $('#setScrim').hidden=true; $('#slScrim').hidden=true; $('#credScrim').hidden=true; } if(e.key==='Enter'){
+document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#scrim').hidden=true; $('#setScrim').hidden=true; $('#slScrim').hidden=true; $('#esScrim').hidden=true; $('#credScrim').hidden=true; } if(e.key==='Enter'){
   const map = {ssInput:'ssAdd', myInput:'myAdd', tgIn:null, ttIn:null, dSearch:'dSearchGo', slLid:'slLidGo', slUser:'slFind'}; const id = e.target.id;
   if(id==='tgIn'||id==='ttIn'){ addTrade(id==='tgIn'?'give':'get', BYLABEL[e.target.value]); e.target.value=''; }
   else if(map[id]) $('#'+map[id]).click(); } });
@@ -2654,8 +2793,8 @@ async function checkForNewData(){
       el.innerHTML = `<span>New projections are ready.</span><button class="btn sm" data-reload="1">Reload</button>`; document.body.appendChild(el); }
   }catch(e){}
 }
-function syncLeague(){ if(league && league.direct && slDirect && Date.now()-league.at > 60000) slImportLeague(league.id, true, true); }
-slProbe.then(ok => { if(ok) syncLeague(); });
+function syncLeague(){ if(league && league.src==='espn'){ if(Date.now()-league.at > 10*60000) esImport(league.id, league.myRid, true); return; } if(league && league.direct && slDirect && Date.now()-league.at > 60000) slImportLeague(league.id, true, true); }
+slProbe.then(ok => { if(ok || (league && league.src==='espn')) syncLeague(); });
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState!=='visible' || Date.now()-lastCheck < 60000) return;
   lastCheck = Date.now(); checkForNewData(); syncLeague(); trending = null; if(view==='waivers') loadTrending(); if(view==='startsit') loadOutside(true);
