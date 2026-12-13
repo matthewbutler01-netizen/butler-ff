@@ -392,6 +392,9 @@ a.brand{color:inherit;text-decoration:none}
 .w-end{margin:28px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
 .w-end a{color:var(--accent);font-weight:600}
 @media (max-width:640px){ .w-hero h1{font-size:34px} .w-hero .lede{font-size:15px} }
+/* phone alerts invitation */
+.push-invite{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:13.5px}
+.push-invite > span{flex:1;min-width:220px}
 /* since you last checked */
 .alerts{margin-bottom:16px;border-left:4px solid var(--flag)}
 .al-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
@@ -637,6 +640,7 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
 <div class="scrim" id="setScrim" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="setH">
   <div class="dh"><h2 id="setH" style="flex:1">League settings</h2><button class="x" id="closeSettings" aria-label="Close">✕</button></div>
   <p class="note">Every ranking, value and recommendation recalculates from these. Saved in this browser only.</p>
+  <div id="pushSet"></div>
   <h3 style="margin-top:14px">Scoring</h3>
   <div class="fields" style="margin-top:8px">
     <div class="field"><label for="sRec">Per reception</label><input id="sRec" type="number" step="0.25"></div>
@@ -2531,6 +2535,84 @@ function renderWelcome(){
   <div class="w-cta w-end"><button class="btn" id="openSleeper6">Import your Sleeper league</button><span class="small muted">On ESPN? <button class="alink" id="openEspn4" style="color:var(--accent)">Import an ESPN league</button>. Elsewhere? Star players in <a href="#rankings">Players</a> to build your team by hand.</span></div>`;
 }
 
+
+/* ---------- Phone alerts (Web Push) ----------
+   The push service (worker/, on Cloudflare) keeps this device's roster and checks fumble's injury report hourly.
+   Hidden until the service exists (window.BFF_PUSH is set by the build). */
+const PUSH = (typeof window.BFF_PUSH === 'string' && window.BFF_PUSH) || '';
+const PS = {busy:false, msg:'', kind:''};
+const pushSupported = () => !!(PUSH && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function pushPayload(sub){
+  const starters = league && Array.isArray(league.starters) && league.starters.some(x=>x.id) ? league.starters.map(x=>x.id).filter(Boolean) : (()=>{ try{ return alertState().starters; }catch(e){ return []; } })();
+  const ids = roster.filter(id => BY[id] && BY[id].kind!=='pick');
+  return {sub, roster: ids, starters, tags: Object.fromEntries(ids.map(id => [id, BY[id].tag || ''])), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago'};
+}
+async function pushPost(path, body){
+  const r = await fetch(PUSH.replace(/\/$/,'') + path, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body)});
+  if(!r.ok) throw new Error('push '+r.status); return r.json();
+}
+async function pushCurrent(){ if(!pushSupported()) return null; const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
+async function pushOn(){
+  PS.busy = true; PS.msg = ''; pushRender();
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted'){ PS.msg = perm==='denied' ? 'Notifications are blocked for fumble. Allow them in your browser or phone settings, then try again.' : 'Notifications weren’t allowed.'; PS.kind='err'; return; }
+    const reg = await navigator.serviceWorker.ready;
+    const {key} = await (await fetch(PUSH.replace(/\/$/,'') + '/key')).json();
+    const raw = Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/') + '==='.slice((key.length+3)%4)), c=>c.charCodeAt(0));
+    const sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey: raw});
+    const body = pushPayload(sub.toJSON());
+    await pushPost('/subscribe', body);
+    store.set('push', {on:true, sig: pushSig(body)});
+    pushPost('/test', {endpoint: sub.endpoint}).catch(()=>{});
+    PS.msg = `Phone alerts are on for your ${body.roster.length} players. A test notification is on its way.`; PS.kind = 'ok';
+  }catch(e){ PS.msg = "Couldn't turn on phone alerts. Check your connection and try again."; PS.kind = 'err'; }
+  finally{ PS.busy = false; pushRender(); renderView(); }
+}
+async function pushOff(){
+  PS.busy = true; pushRender();
+  try{ const sub = await pushCurrent(); if(sub){ await pushPost('/unsubscribe', {endpoint: sub.endpoint}).catch(()=>{}); await sub.unsubscribe(); } }catch(e){}
+  store.set('push', {on:false}); PS.busy = false; PS.msg = 'Phone alerts are off.'; PS.kind = ''; pushRender(); renderView();
+}
+async function pushTest(){ try{ const sub = await pushCurrent(); if(sub){ await pushPost('/test', {endpoint: sub.endpoint}); PS.msg = 'Test notification sent.'; PS.kind='ok'; } }catch(e){ PS.msg = "Couldn't send a test. Try again."; PS.kind='err'; } pushRender(); }
+const pushSig = b => JSON.stringify([b.roster.slice().sort(), b.starters.slice().sort(), b.tz]);
+let pushSyncT = 0;
+function pushSync(){
+  const st = store.get('push', {}); if(!st.on || !pushSupported() || !roster.length) return;
+  clearTimeout(pushSyncT);
+  pushSyncT = setTimeout(async () => { try{
+    const sub = await pushCurrent(); if(!sub){ store.set('push', {on:false}); return; }
+    const body = pushPayload(sub.toJSON()), sig = pushSig(body);
+    if(sig === st.sig) return;
+    await pushPost('/subscribe', body); store.set('push', {on:true, sig});
+  }catch(e){} }, 1500);
+}
+function pushState(){
+  if(!PUSH) return 'none';
+  if(!pushSupported()) return isIOS() && !isStandalone() ? 'ios' : 'unsupported';
+  if(Notification.permission === 'denied') return 'denied';
+  return store.get('push', {}).on ? 'on' : 'off';
+}
+function pushRender(){
+  const el = $('#pushSet'); if(!el) return;
+  const st = pushState(); if(st==='none'){ el.innerHTML=''; return; }
+  const msg = PS.msg ? `<div class="msg ${PS.kind}" role="status" style="margin-top:8px">${esc(PS.msg)}</div>` : '';
+  const body = st==='on' ? `<p class="small" style="margin:0 0 8px">On for this device: injury news for your ${roster.length} players, held overnight (11 PM to 8 AM) until morning.</p><div class="adder"><button class="btn alt sm" id="pushTest">Send a test</button><button class="btn alt sm" id="pushOff">Turn off</button></div>`
+    : st==='ios' ? `<p class="small" style="margin:0">On iPhone and iPad, add fumble to your Home Screen first (Share, then Add to Home Screen), open it from there, and turn alerts on here.</p>`
+    : st==='denied' ? `<p class="small" style="margin:0">Notifications are blocked for fumble. Allow them in your browser or phone settings to turn alerts on.</p>`
+    : st==='unsupported' ? `<p class="small muted" style="margin:0">This browser can't receive notifications.</p>`
+    : `<p class="small" style="margin:0 0 8px">Get a notification when one of your players' injury status changes, and right away when a starter is ruled out. ${roster.length ? '' : 'Import your league or star your players first.'}</p><button class="btn sm" id="pushOn" ${PS.busy||!roster.length?'disabled':''}>${PS.busy?'Turning on…':'Turn on phone alerts'}</button>`;
+  el.innerHTML = `<h3 style="margin-top:14px">Phone alerts</h3><div style="margin-top:6px">${body}${msg}</div>`;
+}
+function pushInvite(){
+  const st = pushState();
+  if(st!=='off' && st!=='ios') return '';
+  if(!roster.length || store.get('pushInviteHidden', false)) return '';
+  return `<div class="panel push-invite"><span>${st==='ios' ? 'Want injury alerts on your iPhone? Add fumble to your Home Screen (Share, then Add to Home Screen), open it from there, then turn them on in League settings.' : 'Get injury alerts on your phone, and a heads-up the moment a starter is ruled out.'}</span>${st==='off' ? '<button class="btn sm" id="pushOn2">Turn on</button>' : ''}<button class="btn alt sm" id="pushNotNow">Not now</button></div>`;
+}
+
 /* ---------- Since you last checked: in-app alerts ----------
    fumble keeps a picture of your team from the last time you said "Got it" and lists what changed since:
    a starter ruled out, injury status changes, lineup calls that flipped, and free agents rising on the waiver wire.
@@ -2603,7 +2685,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-alert-player],[data-alert-seen]'); if(!t) return;
   if(t.dataset.alertPlayer){ openPlayer(t.dataset.alertPlayer); return; }
   const all = store.get(ALERT_KEY, {}), cur = alertState(); all[cur.key] = cur; store.set(ALERT_KEY, all);
-  document.querySelectorAll('.alertsHost').forEach(el => el.innerHTML = ''); alertsBadge();
+  document.querySelectorAll('.alertsHost').forEach(el => el.innerHTML = view==='week' ? pushInvite() : ''); alertsBadge();
 });
 
 function renderView(){
@@ -2619,8 +2701,8 @@ function renderView(){
   if(view==='draft'){ if(dtView==='mock') renderDraft(); else renderCheat(); }
   try{
     const host = document.querySelector(`.alertsHost[data-for="${view}"]`);
-    if(host) host.innerHTML = alertsPanel();
-    alertsBadge();
+    if(host) host.innerHTML = alertsPanel() + (view==='week' ? pushInvite() : '');
+    alertsBadge(); pushSync();
   }catch(e){}
 }
 function renderAll(){ recompute(); syncFmt(); renderView(); snapshot(); }
@@ -2685,7 +2767,11 @@ document.addEventListener('click', e => {
     case 'dStart': case 'dAgain': newDraft(); break;
     case 'dToMine': roster = DR.team[DR.me].map(p=>p.id); store.set('roster',roster); location.hash='startsit'; show('startsit'); break;
     case 'dSearchGo': { const id = BYLABEL[$('#dSearch').value]; if(id && !DR.taken.has(id)){ doPick(BY[id]); advance(); } break; }
-    case 'openSettings': fillSettings(); $('#setScrim').hidden=false; break;
+    case 'openSettings': fillSettings(); PS.msg=''; pushRender(); $('#setScrim').hidden=false; break;
+    case 'pushOn': case 'pushOn2': pushOn(); break;
+    case 'pushOff': pushOff(); break;
+    case 'pushTest': pushTest(); break;
+    case 'pushNotNow': store.set('pushInviteHidden', true); renderView(); break;
     case 'closeSettings': $('#setScrim').hidden=true; break;
     case 'saveSettings': {
       const n = (id,d)=>{ const v=parseFloat($(id).value); return isFinite(v)?v:d; };

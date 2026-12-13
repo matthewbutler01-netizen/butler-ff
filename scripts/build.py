@@ -53,6 +53,11 @@ if not single:
     app = app.replace(gf.group(0), local) if gf else local + app
     split = app.index('<header class="top">')
 cfg = '<script>window.BFF_CONFIG={outside:false};</script>\n' if licensed else ''
+# Address of the push-notification service, written by the worker's deploy job once it exists.
+push_url = (ROOT / "worker" / "PUSH_URL").read_text().strip() if (ROOT / "worker" / "PUSH_URL").exists() else ""
+if push_url and not single:
+    cfg += f'<script>window.BFF_PUSH={json.dumps(push_url)};</script>\n'
+
 page = head + cfg + app[:split] + "</head><body>\n" + app[split:].replace("__DATA__", data) + sw + "</body></html>\n"
 (out / "index.html").write_text(page)
 if single:
@@ -61,6 +66,12 @@ if single:
     print(f"Built self-contained Week {meta['week']} → {out/'butler-ff.html'}")
     sys.exit(0)
 shutil.copyfile(data_path, out / "data.json")
+# A small injury file for the push-notification service: name, position, team and status for every player,
+# so the service never has to parse the full projections.
+D = json.loads(Path(data_path).read_text())
+inj = {p["id"]: [p.get("n",""), p.get("p",""), p.get("t",""), p.get("tag") or "", p.get("inj") or ""]
+       for p in D.get("players", []) + D.get("k", []) if p.get("id")}
+(out / "injuries.json").write_text(json.dumps({"built": meta["built"], "week": meta["week"], "p": inj}, separators=(",", ":")))
 hist = data_path.parent / "history.json"          # fumble's past weekly projections, for the Report Card
 if hist.exists():
     shutil.copyfile(hist, out / "history.json")
