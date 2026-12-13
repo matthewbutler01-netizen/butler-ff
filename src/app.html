@@ -3065,7 +3065,12 @@ function renderView(){
     alertsBadge(); pushSync();
   }catch(e){}
 }
-function renderAll(){ recompute(); syncFmt(); renderView(); snapshot(); }
+function renderAll(){
+  recompute(); syncFmt();
+  // the Welcome page is only for people with nothing in the app yet: once a league or roster arrives, go to their home page
+  if(view==='welcome' && homeView()!=='welcome'){ show(homeView()); window.scrollTo(0,0); } else renderView();
+  snapshot();
+}
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
