@@ -96,6 +96,8 @@ th.r,td.r{text-align:right}
 .proj{font-weight:600;font-size:14px}
 .act{font-weight:600;font-size:14px;white-space:nowrap}
 .opp-sm{font-size:12px;color:var(--muted);margin-left:6px}
+.act-d{display:block;font-size:11px;color:var(--muted);font-weight:500}
+#actCtl{margin-top:-6px}
 .act.up{color:var(--good)}
 .act.down{color:var(--muted)}
 .act.live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#EE5A52;margin-right:5px;vertical-align:2px}
@@ -556,6 +558,14 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
       </div>
       <div class="chips" id="posChips"></div>
       <input class="search" id="q" type="search" placeholder="Find a player" aria-label="Find a player">
+    </div>
+    <div class="controls" id="actCtl" hidden>
+      <div class="toggle" role="group" aria-label="Sort by">
+        <button data-rsort="proj" aria-pressed="true">Projected</button><button data-rsort="act" aria-pressed="false">Actual</button><button data-rsort="diff" aria-pressed="false">Vs. projection</button>
+      </div>
+      <div class="chips" role="group" aria-label="Games">
+        <button class="chip" data-rst="all" aria-pressed="true">All games</button><button class="chip" data-rst="live" aria-pressed="false">Live</button><button class="chip" data-rst="final" aria-pressed="false">Final</button><button class="chip" data-rst="todo" aria-pressed="false">Not started</button>
+      </div>
     </div>
     <div class="frame"><table id="rankTable"></table></div>
     <p class="note" style="margin-top:10px">Tap a player for the game log, projected stat line and remaining schedule. ★ adds him to your team (used by the lineup optimizer and waiver wire). Tiers break where the projection gap to the next player is unusually large.</p>
@@ -1029,7 +1039,7 @@ const notPick = p => p && p.kind!=='pick';
 const starBtn = p => `<button class="star" data-star="${esc(p.id)}" aria-pressed="${isMine(p.id)}" aria-label="Add ${esc(p.n)} to my team">★</button>`;
 
 /* ---------- rankings ---------- */
-let R = {mode:'wk', pos:'ALL', q:''};
+let R = {mode:'wk', pos:'ALL', q:'', sort:'proj', st:'all'};
 const RPOS = ['ALL','QB','RB','WR','TE','FLEX','K','DST'];
 $('#posChips').innerHTML = RPOS.map(x=>`<button class="chip" data-pos="${x}" aria-pressed="${x==='ALL'}">${x==='ALL'?'Overall':x}</button>`).join('');
 function renderDynRankings(){
@@ -1080,12 +1090,15 @@ async function loadActuals(force){
   }catch(e){ ACT.status = 'error'; ACT.at = Date.now(); }
   if(view==='rankings' && R.mode==='wk') renderRankings();
 }
+const gameStatus = p => !p.opp ? 'bye' : !hasStarted(p) ? 'todo' : liveNow(p) ? 'live' : 'final';
+const actOf = p => (hasStarted(p) && ACT.key===M.season+'|'+M.week) ? (ACT.m[p.id] || 0) : null;
 function actCell(p){
   if(!hasStarted(p)) return '<span class="muted" title="Game hasn\u2019t started">–</span>';
   if(ACT.key !== M.season+'|'+M.week) return ACT.status==='error' ? '<span class="muted" title="Live stats unavailable">–</span>' : '<span class="muted" title="Loading">…</span>';
   const v = ACT.m[p.id] || 0, live = liveNow(p);
   const cls = live ? 'act live' : v >= p.wk ? 'act up' : 'act down';
-  return `<span class="${cls}" title="${live?'In progress':'Final'}: ${f1(v)} actual vs ${f1(p.wk)} projected">${live?'<i aria-hidden="true"></i>':''}${f1(v)}</span>`;
+  const d = v - p.wk, diff = R.sort==='diff' ? ` <span class="act-d">${d>=0?'+':'−'}${f1(Math.abs(d))}</span>` : '';
+  return `<span class="${cls}" title="${live?'In progress':'Final'}: ${f1(v)} actual vs ${f1(p.wk)} projected">${live?'<i aria-hidden="true"></i>':''}${f1(v)}</span>${diff}`;
 }
 function renderRankings(){
   if(R.mode==='dyn'){ renderDynRankings(); return; }
@@ -1100,7 +1113,17 @@ function renderRankings(){
   list = list.filter(p => wk ? (p.wk>0.5 || !p.opp) : p.ros>2);
   if(wk) list = list.filter(p => p.opp || p.ros>20);
   list.sort((a,b)=> (b[key]-a[key]) || (b.ros-a.ros));
-  const tierOf = (R.pos==='ALL'||R.pos==='FLEX') ? null : tiers(list.filter(p=>!wk||p.opp), key);
+  // once games have started: sort by what players actually scored, and filter by game status
+  const actOn = wk && weekStarted();
+  $('#actCtl').hidden = !actOn;
+  const sortBy = actOn ? R.sort : 'proj', stBy = actOn ? R.st : 'all';
+  if(stBy!=='all') list = list.filter(p => gameStatus(p)===stBy);
+  if(sortBy!=='proj'){
+    list = list.filter(p => p.wk>=4 || (actOf(p)||0)>=8 || p.p==='K' || p.p==='DST');   // fantasy-relevant players only, so deep benches don't crowd the list
+    const val = p => { const a = actOf(p); return a==null ? null : sortBy==='act' ? a : a - p.wk; };
+    list.sort((a,b) => { const x = val(a), y = val(b); return (x==null) - (y==null) || (y - x) || (b.wk - a.wk); });
+  }
+  const tierOf = (R.pos==='ALL'||R.pos==='FLEX'||sortBy!=='proj'||stBy!=='all') ? null : tiers(list.filter(p=>!wk||p.opp), key);
   const q = R.q.trim().toLowerCase();
   const max = R.pos==='QB'?32 : R.pos==='K'||R.pos==='DST'?18 : 30;
   let head = wk
@@ -1119,7 +1142,8 @@ function renderRankings(){
       : `<tr class="p" data-id="${esc(p.id)}"><td class="rk num">${rank}</td><td>${starBtn(p)}</td><td>${name}</td><td class="r num proj">${f0(p.ros)}</td><td class="r num">${f1(p.ppg)}</td><td class="r num hide-sm">${p.g}</td><td class="hide-sm"><span class="grade g-${grade(p.sos)}">${grade(p.sos)}</span><span class="small muted">${p.sos>=1.035?'Soft':p.sos<=0.965?'Tough':'Neutral'}</span></td><td class="r num">${p.vor>0?'+':''}${f0(p.vor)}</td><td class="hide-sm">${spark(p)}</td></tr>`);
   }
   if(wk && R.pos!=='ALL' && R.pos!=='FLEX' && !q){ /* byes listed last already via sort (wk=0) */ }
-  $('#rankTable').innerHTML = `<thead>${head}</thead><tbody>${rows.join('') || `<tr><td colspan="10"><div class="empty">No player matches “${esc(R.q)}”.</div></td></tr>`}</tbody>`;
+  const none = R.q ? `No player matches “${esc(R.q)}”.` : ({live:'No games are live right now.', final:'No games have finished yet.', todo:'Every game has started.'})[stBy] || 'No players.';
+  $('#rankTable').innerHTML = `<thead>${head}</thead><tbody>${rows.join('') || `<tr><td colspan="10"><div class="empty">${none}</div></td></tr>`}</tbody>`;
 }
 
 /* ---------- player drawer ---------- */
@@ -3126,6 +3150,8 @@ document.addEventListener('click', e => {
   if(t.dataset.outlook){ S.dmode=t.dataset.outlook; store.set('settings',S); renderAll(); return; }
   if(t.dataset.reload){ location.reload(); return; }
   if(t.dataset.mode){ R.mode=t.dataset.mode; document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b===t)); renderRankings(); return; }
+  if(t.dataset.rsort){ R.sort=t.dataset.rsort; document.querySelectorAll('[data-rsort]').forEach(b=>b.setAttribute('aria-pressed',b===t)); renderRankings(); return; }
+  if(t.dataset.rst){ R.st=t.dataset.rst; document.querySelectorAll('[data-rst]').forEach(b=>b.setAttribute('aria-pressed',b===t)); renderRankings(); return; }
   if(t.dataset.pos){ R.pos=t.dataset.pos; document.querySelectorAll('[data-pos]').forEach(b=>b.setAttribute('aria-pressed',b===t)); renderRankings(); return; }
   if(t.dataset.wwpos){ WW.pos=t.dataset.wwpos; document.querySelectorAll('[data-wwpos]').forEach(b=>b.setAttribute('aria-pressed',b===t)); renderWaivers(); return; }
   if(t.hasAttribute('data-close')){ $('#scrim').hidden = true; return; }
