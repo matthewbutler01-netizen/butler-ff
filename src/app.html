@@ -94,6 +94,11 @@ th.r,td.r{text-align:right}
 .grade{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;font-weight:700;font-size:11px;margin-right:6px}
 .g-A{background:var(--good);color:var(--surface)}.g-B{background:var(--good-bg);color:var(--good)}.g-C{background:var(--mid-bg);color:var(--muted)}.g-D{background:var(--warn-bg);color:var(--warn)}.g-F{background:var(--bad);color:var(--surface)}
 .proj{font-weight:600;font-size:14px}
+.act{font-weight:600;font-size:14px;white-space:nowrap}
+.opp-sm{font-size:12px;color:var(--muted);margin-left:6px}
+.act.up{color:var(--good)}
+.act.down{color:var(--muted)}
+.act.live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#EE5A52;margin-right:5px;vertical-align:2px}
 .star{border:0;background:transparent;color:var(--line);font-size:15px;padding:0 2px;line-height:1}
 .star[aria-pressed="true"]{color:var(--flag)}
 
@@ -482,6 +487,8 @@ footer{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--mute
   .hide-sm{display:none}
   .only-sm{display:inline}
   .search{width:100%}
+  #rankTable td:nth-child(3){white-space:normal}
+  #rankTable .opp-sm{display:block;margin:2px 0 0}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -1046,12 +1053,47 @@ function renderDynRankings(){
   });
   $('#rankTable').innerHTML = `<thead>${head}</thead><tbody>${rows.join('') || `<tr><td colspan="8"><div class="empty">No player matches “${esc(R.q)}”.</div></td></tr>`}</tbody>`;
 }
+/* ---------- this week's actual points (live on game day), from Sleeper's public stats feed ---------- */
+let ACT = {key:'', at:0, status:'idle', m:{}};
+setInterval(() => { if(view==='rankings' && R.mode==='wk' && document.visibilityState==='visible' && weekLive()) loadActuals(); }, 60e3);
+const GAME_LEN = 3.6*3600e3;    // a game is treated as live from kickoff until about 3.5 hours later
+const liveNow = p => { const k = p && p.opp && kickAt(p.t); return !!k && k.getTime() <= nowMs() && nowMs() < k.getTime() + GAME_LEN; };
+const weekStarted = () => (M.games||[]).some(g => { const k = etKick(g[2], g[3]); return k && k.getTime() <= nowMs(); });
+const weekLive = () => (M.games||[]).some(g => { const k = etKick(g[2], g[3]); return k && k.getTime() <= nowMs() && nowMs() < k.getTime() + GAME_LEN; });
+async function loadActuals(force){
+  if(!CFG.outside || !weekStarted()) return;
+  const key = M.season + '|' + M.week;
+  if(ACT.status==='loading') return;
+  if(!force && ACT.status==='error' && Date.now()-ACT.at < 60e3) return;   // a failed load waits a minute before trying again
+  if(!force && ACT.key===key && (Date.now()-ACT.at < 60e3 || (!weekLive() && ACT.status==='done'))) return;
+  ACT.status = 'loading';
+  try{
+    const pos = ['QB','RB','WR','TE','K','DEF'].map(x=>'position[]='+x).join('&');
+    const j = await getJSON(`https://api.sleeper.app/stats/nfl/${M.season}/${M.week}?season_type=regular&${pos}`);
+    const m = {};
+    (j||[]).forEach(x => { const id = slToId(x.player_id), st = x.stats; if(!id || !st) return;
+      const P = BY[id] && BY[id].p; if(!P) return;
+      if(P==='K' || P==='DST'){ if(st.pts_ppr!=null) m[id] = +st.pts_ppr; return; }
+      m[id] = compPts({pass_yd:st.pass_yd||0, pass_td:st.pass_td||0, int:st.pass_int||0, rush_yd:st.rush_yd||0, rush_td:st.rush_td||0,
+        rec:st.rec||0, rec_yd:st.rec_yd||0, rec_td:st.rec_td||0, fum:st.fum_lost||0}, P) + ((st.pass_2pt||0)+(st.rush_2pt||0)+(st.rec_2pt||0))*2; });
+    ACT = {key, at: Date.now(), status:'done', m};
+  }catch(e){ ACT.status = 'error'; ACT.at = Date.now(); }
+  if(view==='rankings' && R.mode==='wk') renderRankings();
+}
+function actCell(p){
+  if(!hasStarted(p)) return '<span class="muted" title="Game hasn\u2019t started">–</span>';
+  if(ACT.key !== M.season+'|'+M.week) return ACT.status==='error' ? '<span class="muted" title="Live stats unavailable">–</span>' : '<span class="muted" title="Loading">…</span>';
+  const v = ACT.m[p.id] || 0, live = liveNow(p);
+  const cls = live ? 'act live' : v >= p.wk ? 'act up' : 'act down';
+  return `<span class="${cls}" title="${live?'In progress':'Final'}: ${f1(v)} actual vs ${f1(p.wk)} projected">${live?'<i aria-hidden="true"></i>':''}${f1(v)}</span>`;
+}
 function renderRankings(){
   if(R.mode==='dyn'){ renderDynRankings(); return; }
   const wk = R.mode==='wk';
+  if(wk) loadActuals();
   $('#rankTitle').textContent = wk ? `Week ${M.week} Rankings` : 'Rest-of-Season Rankings';
   $('#rankLede').textContent = wk
-    ? `Projected points for Week ${M.week} in your scoring, adjusted for each defense's points allowed to the position. Byes: ${Object.entries(M.byes).filter(([t,b])=>b===M.week).map(([t])=>t).join(', ')}.`
+    ? `Projected points for Week ${M.week} in your scoring, adjusted for each defense's points allowed to the position. Actual shows points scored so far, live during games. Byes: ${Object.entries(M.byes).filter(([t,b])=>b===M.week).map(([t])=>t).join(', ')}.`
     : `Projected points from Week ${M.week} through Week 18, including byes, schedule strength and injury return estimates. Overall order uses value over a replacement starter in a ${S.teams}-team league.`;
   let list = ALL.filter(p => R.pos==='ALL' || p.p===R.pos || (R.pos==='FLEX' && ['RB','WR','TE'].includes(p.p)));
   const key = wk ? (R.pos==='ALL'||R.pos==='FLEX' ? 'vorW':'wk') : (R.pos==='ALL'||R.pos==='FLEX' ? 'vor':'ros');
@@ -1062,22 +1104,22 @@ function renderRankings(){
   const q = R.q.trim().toLowerCase();
   const max = R.pos==='QB'?32 : R.pos==='K'||R.pos==='DST'?18 : 30;
   let head = wk
-    ? `<tr><th class="rk">#</th><th><span class="sr">My team</span></th><th>Player</th><th>Matchup</th><th class="r">Proj</th><th class="hide-sm">Floor – ceiling</th><th class="r hide-sm">Avg</th><th class="hide-sm">${sparkHead()}</th></tr>`
+    ? `<tr><th class="rk">#</th><th><span class="sr">My team</span></th><th>Player</th><th class="hide-sm">Matchup</th><th class="r">Proj</th><th class="r">Actual</th><th class="hide-sm">Floor – ceiling</th><th class="r hide-sm">Avg</th><th class="hide-sm">${sparkHead()}</th></tr>`
     : `<tr><th class="rk">#</th><th><span class="sr">My team</span></th><th>Player</th><th class="r">ROS pts</th><th class="r">Per game</th><th class="r hide-sm">Games</th><th class="hide-sm">Schedule</th><th class="r">Value</th><th class="hide-sm">${sparkHead()}</th></tr>`;
   let rows = [], lastTier = 0, rank = 0, shown = 0, ti = 0;
   for(const p of list){
     const onBye = wk && !p.opp;
     rank++;
-    if(tierOf && !onBye){ const t = tierOf[ti++]; if(t!==lastTier && !q){ rows.push(`<tr class="tier"><td colspan="9"><div class="yard">Tier ${t}</div></td></tr>`); lastTier=t; } }
+    if(tierOf && !onBye){ const t = tierOf[ti++]; if(t!==lastTier && !q){ rows.push(`<tr class="tier"><td colspan="10"><div class="yard">Tier ${t}</div></td></tr>`); lastTier=t; } }
     if(q && !p.n.toLowerCase().includes(q) && p.t.toLowerCase()!==q) continue;
     if(++shown > (R.pos==='ALL'?200:120)) break;
     const name = `<span class="pname">${esc(p.n)}</span>${R.pos==='ALL'||R.pos==='FLEX'?' '+posTag(p):''}<span class="meta">${esc(p.t)}</span>${injTag(p)}`;
     rows.push(wk
-      ? `<tr class="p" data-id="${esc(p.id)}"><td class="rk num">${onBye?'–':rank}</td><td>${starBtn(p)}</td><td>${name}</td><td>${oppCell(p)}</td><td class="r num proj">${onBye?'–':f1(p.wk)}</td><td class="hide-sm">${onBye?'':rangeCell(p,max)}</td><td class="r num hide-sm">${p.gp?f1(p.avg):'–'}</td><td class="hide-sm">${spark(p)}</td></tr>`
+      ? `<tr class="p" data-id="${esc(p.id)}"><td class="rk num">${onBye?'–':rank}</td><td>${starBtn(p)}</td><td>${name}<span class="only-sm opp-sm">${p.opp ? `${p.home?'vs':'@'} ${esc(p.opp)}` : 'Bye'}</span></td><td class="hide-sm">${oppCell(p)}</td><td class="r num proj">${onBye?'–':f1(p.wk)}</td><td class="r num">${onBye?'–':actCell(p)}</td><td class="hide-sm">${onBye?'':rangeCell(p,max)}</td><td class="r num hide-sm">${p.gp?f1(p.avg):'–'}</td><td class="hide-sm">${spark(p)}</td></tr>`
       : `<tr class="p" data-id="${esc(p.id)}"><td class="rk num">${rank}</td><td>${starBtn(p)}</td><td>${name}</td><td class="r num proj">${f0(p.ros)}</td><td class="r num">${f1(p.ppg)}</td><td class="r num hide-sm">${p.g}</td><td class="hide-sm"><span class="grade g-${grade(p.sos)}">${grade(p.sos)}</span><span class="small muted">${p.sos>=1.035?'Soft':p.sos<=0.965?'Tough':'Neutral'}</span></td><td class="r num">${p.vor>0?'+':''}${f0(p.vor)}</td><td class="hide-sm">${spark(p)}</td></tr>`);
   }
   if(wk && R.pos!=='ALL' && R.pos!=='FLEX' && !q){ /* byes listed last already via sort (wk=0) */ }
-  $('#rankTable').innerHTML = `<thead>${head}</thead><tbody>${rows.join('') || `<tr><td colspan="9"><div class="empty">No player matches “${esc(R.q)}”.</div></td></tr>`}</tbody>`;
+  $('#rankTable').innerHTML = `<thead>${head}</thead><tbody>${rows.join('') || `<tr><td colspan="10"><div class="empty">No player matches “${esc(R.q)}”.</div></td></tr>`}</tbody>`;
 }
 
 /* ---------- player drawer ---------- */
