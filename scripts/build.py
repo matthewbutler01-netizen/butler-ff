@@ -9,6 +9,7 @@ import json, re, shutil, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SITE = "https://fourthandflex.com/"      # also in public/robots.txt and public/sitemap.xml
 LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
 FONTS = [("Big Shoulders Display", "big-shoulders-display", (600, 800)),
          ("Public Sans", "public-sans", (400, 500, 600, 700)),
@@ -60,7 +61,10 @@ push_url = (ROOT / "worker" / "PUSH_URL").read_text().strip() if (ROOT / "worker
 if push_url and not single:
     cfg += f'<script>window.BFF_PUSH={json.dumps(push_url)};</script>\n'
 
-page = head + cfg + app[:split] + "</head><body>\n" + app[split:].replace("__DATA__", data) + sw + "</body></html>\n"
+# The hosted site names its main address, so search engines treat every other form of it as the same page.
+canon = '' if single else f'<link rel="canonical" href="{SITE}">\n'
+
+page = head + canon + cfg + app[:split] + "</head><body>\n" + app[split:].replace("__DATA__", data) + sw + "</body></html>\n"
 (out / "index.html").write_text(page)
 if single:
     (out / "butler-ff.html").write_text(page.replace(sw, ""))
