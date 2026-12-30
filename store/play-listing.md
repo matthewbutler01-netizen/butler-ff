@@ -34,7 +34,8 @@ START / SIT
 • Players whose games have started are locked, just like in your league
 
 RANKINGS, WAIVERS AND TRADES
-• Weekly, rest-of-season and dynasty rankings in PPR, half-PPR or standard scoring
+• Weekly rankings from the same consensus of 4&F, Sleeper and ESPN projections as your lineup
+• Rest-of-season and dynasty rankings, in PPR, half-PPR or standard scoring
 • A waiver wire that knows who's rostered in your league
 • A trade analyzer that weighs what you give against what you get
 • A weekly report card that grades the lineup you set against the best one you could have
