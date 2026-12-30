@@ -21,6 +21,7 @@ VACATE = float(os.environ.get("M_VACATE", 0))       # share of an absent teammat
 ENV = float(os.environ.get("M_ENV", 0))             # touchdowns scale with (team scoring x opponent points allowed) ** ENV
 # Defaults chosen by backtesting weeks 2-6 of 2026 (scripts/backtest.py): average error 6.21 -> 5.91 PPR points.
 # M_FRESH on (tuned on weeks 2-5, checked on 6-7): average error 5.50 -> 5.19 on weeks 6-7. VACATE and ENV tested, no gain.
+ADJUST = int(os.environ.get("M_ADJUST", 1))         # second-stage correction of this week's projection (scripts/adjust.py)
 SKILL = ["QB", "RB", "WR", "TE"]
 
 g = pd.read_csv(f"{DATA}/games.csv")
@@ -213,7 +214,7 @@ snap_map = snaps.groupby("key").apply(lambda d: {int(r.week): round(float(r.offe
 XP = {}
 try:
     ep = pd.read_csv(f"{DATA}/ep_weekly.csv", low_memory=False)
-    ep = ep[ep.season == SEASON]
+    ep = ep[(ep.season == SEASON) & (ep.week <= LAST_WEEK)]   # a backtest must not see later weeks
     for r in ep.itertuples():
         if pd.notna(r.total_fantasy_points_exp):
             XP.setdefault(r.player_id, {})[int(r.week)] = [round(float(r.total_fantasy_points_exp), 1),
@@ -462,6 +463,14 @@ for pid, d in sk.groupby("player_id"):
         **bio(pid), pv=prev_line(pid),
         xp=XP.get(pid, {}), vs=vs_opp(pid, w_opp), spl=splits(pid),
     ))
+
+# ---------- second stage: correct this week's projections with usage, form and snap signals ----------
+if ADJUST:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import adjust
+    _adj = adjust.load()
+    for p in out_players:
+        adjust.apply(p, _adj, CUR_WEEK, off_f, def_f)
 
 # ---------- dynasty-only players: no games this season but still part of the long-term picture ----------
 # Injured all year, suspended, or rookies not yet playing. They get no weekly or ROS projection,
